@@ -1,173 +1,36 @@
 # rust-strict
 
-Portable Agent Skill for **release-quality Rust work**: idiomatic modern Rust,
-project setup, Cargo/workspace discipline, impact-scoped verification, lint
-ratchet, API and error contracts, ownership/RAII lifecycles, `unsafe`
-boundaries, and no-net-new-debt defaults.
+`rust-strict` gives coding agents instructions for changing and reviewing Rust crates. The agent reads the project's `Cargo.toml`, CI, and contributor instructions before it chooses which APIs to use and which tests to run.
 
-This skill is **project-agnostic**. Repository policy (`AGENTS.md`,
-`Cargo.toml`, toolchain files, CI) is the effective contract; the skill teaches
-agents how to discover and enforce it without inventing policy from memory.
+A change behind a Cargo feature can go untested even when `cargo test` passes. The skill tells the agent to enable the feature, check that the affected test actually ran, and report the command it used.
 
-**Version:** see [`VERSION`](VERSION).  
-**Published at:** https://github.com/robinber/agent-skills-rust
+## What the skill covers
 
-## What this is
+- **Rust versions and dependencies.** Before using a new API, check the crate's minimum supported Rust version (MSRV) in `Cargo.toml`. Before adding a dependency, check whether the standard library already does the job on that compiler. [Dependencies](references/dependencies-release.md)
+- **Lint exceptions.** Scope a Clippy suppression to the item that needs it and explain why. On Rust 1.81 or later, `#[expect]` can flag the exception for removal when the warning disappears. [Lints](references/lints.md)
+- **Public APIs and errors.** Give callers distinct error variants when they need to recover in different ways. Keep Cargo features additive so enabling one in a downstream crate preserves the API other callers use. [Errors](references/errors.md) · [API design](references/api-design.md)
+- **Ownership and cleanup.** A guard can release a lock in `Drop`. A file writer whose final flush can fail needs an explicit operation that returns the error to its caller. [Resource lifetimes and RAII](references/ownership-raii.md)
+- **Async work and cancellation.** Give spawned tasks an owner. If a future updates shared state before an `.await`, work out what the next caller will see if that future is cancelled there. [Concurrency](references/concurrency.md)
+- **Input and `unsafe` code.** Check arithmetic on sizes supplied by callers before allocating. When a block dereferences a raw pointer, explain what keeps it valid and aligned at that point. [Input safety](references/correctness-safety.md) · [Unsafe Rust](references/unsafe.md)
+- **Tests and review.** Choose checks for the crates, targets, and features the diff touches. Before calling a CI failure pre-existing, verify that the same check failed the same way on the base commit. [Verification](references/workflow.md) · [Review](references/review.md)
 
-| Path | Role |
-|---|---|
-| [`SKILL.md`](SKILL.md) | Skill entrypoint (load first) |
-| [`references/`](references/) | Deep guidance, loaded on demand |
-| [`agents/openai.yaml`](agents/openai.yaml) | Optional Codex / ChatGPT skill UI metadata |
-| [`templates/AGENTS.snippet.md`](templates/AGENTS.snippet.md) | What to keep **in each project** |
-| [`scripts/validate_skill.py`](scripts/validate_skill.py) | Maintainer check: frontmatter, links, reference routing, release version |
+The [full instructions](SKILL.md) also link to guides on starting a workspace, writing CLI tools, and testing documentation examples.
 
-## Design split
+## Use it in a project
 
-| Lives in this skill | Lives in each project's `AGENTS.md` |
-|---|---|
-| How to anchor, verify, lint-ratchet | Exact MSRV, aliases, `just check` |
-| Starter layout, lint table, and CI baseline for new projects | The choices the project actually adopted |
-| Default drift profile (800 / 1000 LOC, ≤ 6 params) | Overrides + current pressure-zone files |
-| Typed errors, thin `main`, supply-chain rules | Concrete error enums and exit-code maps |
-| Generic unsafe / arithmetic / API rules | Domain invariants and critical surfaces |
-| Ownership, RAII, and finalization defaults | Concrete resource lifecycle and cleanup policy |
-| "Respect repository policy" | What the repo actually chose (e.g. pedantic) |
+Point your project's agent instructions to [`SKILL.md`](SKILL.md). The [project template](templates/AGENTS.snippet.md) has space for details such as a CI-only feature combination or the command your team runs before a commit. A first review can start with this question.
 
-Do **not** fork this skill to hardcode module maps or product-specific
-duplication lists. Put those in the consuming repository.
+> Use rust-strict to review this diff. Which crates and features does it affect, and which tests cover the change?
 
-## Install paths (one source of truth)
+## Working on the skill
 
-Keep one canonical checkout. The install directory must be named `rust-strict`
-to match the skill frontmatter.
+To check a change to the skill, run the validator from this repository in a Python 3 virtual environment.
 
-| Tool | Project-local discovery path | Recommended source |
-|---|---|---|
-| **Codex** | `.agents/skills/rust-strict/` | Canonical checkout or submodule |
-| **Claude Code** | `.claude/skills/rust-strict/` | Symlink to the canonical checkout |
-| **Grok in a mixed Claude/Grok repo** | Reads `.claude/skills/rust-strict/` directly | Reuse the Claude path; do not create a third clone |
-
-Current [Claude Code skill documentation](https://code.claude.com/docs/en/skills)
-uses `.claude/skills`, and the official changelog records fixes for symlinked
-skill directories in Claude Code 2.0.62. Use 2.0.62 or newer for the symlink
-layout. [Grok documents zero-configuration Claude Code skill
-compatibility](https://docs.x.ai/build/features/skills-plugins-marketplaces), so
-`.grok/skills/rust-strict` is unnecessary in a mixed environment.
-
-### Recommended — one tool (submodule)
-
-```bash
-# Codex primary
-mkdir -p .agents/skills
-git submodule add https://github.com/robinber/agent-skills-rust.git .agents/skills/rust-strict
-git submodule update --init --recursive
-
-# Claude Code primary (use this path instead if Claude is your main agent)
-# mkdir -p .claude/skills
-# git submodule add https://github.com/robinber/agent-skills-rust.git .claude/skills/rust-strict
-```
-
-### Multi-tool — canonical checkout plus symlink
-
-```bash
-mkdir -p .agents/skills .claude/skills
-
-# Canonical submodule for Codex
-git submodule add https://github.com/robinber/agent-skills-rust.git .agents/skills/rust-strict
-
-# Claude Code 2.0.62+ follows this project-local directory symlink.
-# Grok reuses the same Claude skill path.
-ln -sfn ../../.agents/skills/rust-strict .claude/skills/rust-strict
-```
-
-### Legacy, Windows, and immutable-copy fallbacks
-
-- **Claude Code older than 2.0.62:** upgrade when possible. Otherwise vendor one
-  immutable copy under `.claude/skills/rust-strict` and record that it must be
-  updated from the canonical version.
-- **Windows without symlink capability:** enable Developer Mode or create the
-  link with suitable privileges. If that is unavailable, use the same immutable
-  vendored-copy fallback and pin the identical release.
-- **Teams deliberately vendoring skills:** generate the copy from the canonical
-  checkout during an explicit update, validate both trees, and review the
-  version change. Do not maintain independent live clones.
-
-Always perform a post-install discovery check:
-
-- Codex: confirm `rust-strict` appears in the skill selector/listing.
-- Claude Code: run `/skills` and confirm `rust-strict` appears.
-- Grok: run `/skills` and confirm the Claude-path copy is discovered.
-
-### Pin a tag
-
-```bash
-cd .agents/skills/rust-strict
-git fetch --tags
-git checkout v2.2.2
-cd -
-git add .agents/skills/rust-strict
-git commit -m "Pin rust-strict skill to v2.2.2"
-```
-
-### Wire agent project files
-
-Add a load-order entry and the project delta. Start from
-[`templates/AGENTS.snippet.md`](templates/AGENTS.snippet.md). Use `AGENTS.md`
-and/or `CLAUDE.md` depending on which file your tools load.
-
-## Activation
-
-Agents should load this skill for repository-backed modification, review,
-debugging, documentation, or verification of Rust packages and Cargo
-workspaces. It should not trigger for general syntax explanations, beginner
-learning questions without a repository, translation/summarization, casual
-language-agnostic brainstorming, or non-Rust edits in a mixed repository.
-
-Frontmatter in `SKILL.md` provides the `name` and `description` used by skill
-discovery. Discovery only works if the skill is installed under a path the tool
-scans (see the matrix above) and the directory is named `rust-strict`.
-
-## Skill toolchain floor
-
-Full skill syntax (`#[expect]`, lint `reason = "..."`, common workspace lint
-patterns) assumes **Rust 1.81+**. On older MSRV, keep the same intent with
-fallback syntax and note the gap. MSRV is declared by package
-`rust-version` / inherited workspace package metadata — not by
-`rust-toolchain.toml` alone.
-
-## Provenance
-
-Unified from three project-local forks (`range-replay` as the robust base,
-plus portable rules from `moe-sim` and `kira`). Project-specific content was
-stripped so one skill can serve every Rust repository.
-
-Reviews: independent Codex passes (v1.0.0 → v1.0.1) and Claude Code review
-(v1.0.2 install + portability fixes).
-
-## Validate changes
-
-The validator requires Python 3 and PyYAML. It checks frontmatter, local
-Markdown links, that every reference is routed from `SKILL.md`, placeholders,
-the `SKILL.md` line budget, and release-version consistency.
-
-```bash
+```sh
 python3 -m pip install -r requirements-dev.txt
 python3 scripts/validate_skill.py
 ```
 
-CI runs the same validator on every pull request.
+It checks the skill metadata, local links, reference index, and version numbers. See the [changelog](CHANGELOG.md) for past changes. Clarifications get a patch release, changes to default thresholds can ship in a minor release, and breaking a documented guarantee requires a major release.
 
-## Versioning
-
-- **Semver** on tags: `vMAJOR.MINOR.PATCH`.
-- `VERSION` file matches the latest release.
-- Breaking changes to correctness/safety invariants or intentional removal of
-  a previously guaranteed behavior → major bump.
-- Default drift profile numbers may be refined in minor versions when framed as
-  defaults (not silent correctness regressions).
-- Clarifications and operability fixes → patch.
-
-## License
-
-MIT — see [`LICENSE`](LICENSE).
+[MIT license](LICENSE)
