@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Route Rust work by the decision at hand. Keep feature selection, MSRV,
+  scoped approvals, and verification evidence in the entrypoint.
+- Verify standalone guides against their commands and links. An explicit
+  behavior change can update its old tests while preserving other assertions.
+- Scope snapshot acceptance, constrain feature matrices to supported
+  combinations, and preserve worker panic behavior when replacing Crossbeam.
+- Account for Windows path prefixes and roots when confining relative input.
+
 ## 2.2.3 — 2026-11-29
 
 Corrected:

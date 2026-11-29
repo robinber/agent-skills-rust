@@ -70,7 +70,8 @@ whenever the needed tools are available.
 | Guards, `Drop`, finalization | The lifecycle tests in `references/ownership-raii.md` |
 | Async, threads, locks, atomics | Deterministic tests including cancellation and shutdown paths (`references/concurrency.md`) |
 | `unsafe` or FFI | Safe-API tests plus Miri, a sanitizer, or a documented fallback |
-| Documentation only | rustdoc; doctests when runnable examples change |
+| Public rustdoc, including a README embedded as crate docs | Scoped rustdoc build and doctests for changed runnable examples |
+| Standalone README or contributor guide | Check the changed command, link, or example where readers will use it. Run its repository documentation gate when one exists. |
 | Manifest, lint, feature, toolchain, or dependency edit | The row for its class in section 4 |
 | MSRV-sensitive change | Repository MSRV job or an explicit MSRV check |
 | Generated or vendored code | Regenerate or patch upstream, then build the affected row |
@@ -108,8 +109,8 @@ Run, or explicitly report as uncovered, every row the change can affect:
 | Platform FFI | Supported target build plus boundary tests, or a documented unavailable target |
 | Shared workspace policy | Every inheriting member or the canonical workspace gate |
 
-When `cargo-hack` is available, enumerate rows mechanically instead of
-hand-picking them:
+Use the repository's supported rows first. For an additive feature set,
+`cargo-hack` can enumerate rows:
 
 ```bash
 cargo hack check -p <package> --each-feature --no-dev-deps
@@ -117,71 +118,45 @@ cargo hack check -p <package> --feature-powerset --depth 2 --no-dev-deps
 cargo hack check -p <package> --rust-version
 ```
 
-`--each-feature` checks each feature alone, `--feature-powerset` checks
-combinations (bound large sets with `--depth`), and `--rust-version` checks
-against the declared MSRV.
+`--each-feature` can also schedule an all-features run. For exclusive
+backends, use the explicit CI rows or encode the constraint, for example
+`--feature-powerset --mutually-exclusive-features a,b --exclude-all-features`.
+Add `--at-least-one-of a,b` if the crate requires one of them. A depth limit
+alone does not exclude an invalid pair. `--rust-version` selects the package
+MSRV. Use `--no-dev-deps` in an isolated checkout when other work might use
+the same manifests: cargo-hack temporarily edits them.
 
 Cross-compilation proves compilation, not runtime behavior on the target.
 
 ## 6. Required gates and failures
 
-A gate is required only when at least one of these holds:
+A gate is required when the repository or the user requires it, when the
+requested verification or release verdict depends on it, or when it is the
+only check that exercises an affected supported configuration.
 
-1. the repository contract declares it required;
-2. the user requires its evidence;
-3. the requested outcome is a verification or release verdict that cannot be
-   established without it;
-4. the change affects a supported row that no narrower evidence exercises.
+If a check is unavailable, record the command and diagnostic, run a relevant
+fallback, and identify what remains unverified. A missing optional tool whose
+coverage the task does not need permits `COMPLETE`. A relevant gap or a
+required check pending in CI permits at most `COMPLETE WITH GAPS`. Use
+`BLOCKED` when the requested outcome depends on the missing evidence.
 
-Other checks this skill recommends are evidence, not gates. An unconfigured
-optional tool (no `deny.toml`, no semver tooling) is not a gap, but never claim
-its coverage.
+Classify an observed failure before assigning a state. Calling it pre-existing
+requires the same failure from the same check on the base tree or from
+authoritative CI for that commit. Shared code, public APIs, feature rows, and
+dependencies determine whether the failure involves the change.
 
-When a command is missing or unusable, record the attempted command and its
-diagnostic, run the best fallback that covers part of the same risk, and name
-the surface still uncovered. Then choose the state:
-
-| Situation | State |
+| Failure | Effect on a required gate |
 |---|---|
-| Optional tool unavailable, fallback covers the claim | `COMPLETE`; mention the omission when relevant |
-| Relevant check unavailable, outcome does not depend on it | `COMPLETE WITH GAPS` |
-| Required gate unavailable locally, CI is the authoritative pending runner | At best `COMPLETE WITH GAPS`; never claim it passed |
-| Required gate fails with an introduced, affected, or indeterminate failure | `BLOCKED` until fixed or the user changes the contract |
-| Required gate fails only for an unrelated pre-existing cause | `COMPLETE WITH GAPS` with the scoped claim; `BLOCKED` when the contract requires the gate to pass before commit |
-| Verification or release task needs an unavailable row | `BLOCKED` |
+| Introduced by the change | `BLOCKED`. Fix it and rerun the gate. |
+| Pre-existing and affected | `BLOCKED`. If the change did not worsen the failure, report any narrower result that independent evidence supports. |
+| Pre-existing and unrelated | `COMPLETE WITH GAPS` if independent evidence exercises the change. Use `BLOCKED` when the requested outcome or a mandatory pre-commit gate requires a pass. Leave unrelated repairs out of scope. |
+| Indeterminate | Obtain a baseline or narrower evidence. Until the cause is established, the failing gate is `BLOCKED`. |
 
-A required gate that did not run blocks the commit as well as the claim:
-
-- When the user limits execution (no build, no tests), deliver a report or an
-  uncommitted diff. Commit only when the user asks for the commit itself, and
-  name every skipped gate in the commit message.
-- Rerun the gates after a rebase, merge, or cherry-pick that brings in other
-  work. A pass on the tree before integration proves nothing about the result,
-  and parallel branches that each pass can fail together.
-
-Classify every observed failure:
-
-- **Introduced**: caused by the change. In a required gate: `BLOCKED`.
-- **Affected pre-existing**: predates the change and involves the changed
-  surface. Keep the scoped claim only when the change does not worsen the
-  failure and the claim does not depend on the broken path; otherwise
-  `BLOCKED` until fixed or the scope shrinks.
-- **Unrelated pre-existing**: predates the change and does not involve the
-  changed surface. Report it with its baseline and keep the scoped claim,
-  supported by checks that exercise the change. The gate still did not pass,
-  so the state is at best `COMPLETE WITH GAPS`; it is `BLOCKED` when the
-  failure keeps the gate from exercising the change or the requested outcome
-  needs that gate. When the contract requires the gate to pass before commit,
-  do not commit: report `BLOCKED` with the scoped claim, and leave the repair
-  to a separate change.
-- **Indeterminate**: no baseline distinguishes the cases. Build a narrower
-  reproducer or report the gap; in a required gate it is `BLOCKED`.
-
-A pre-existing classification needs baseline evidence: the same command failing
-the same way on the pre-change tree, or authoritative CI for the base commit.
-A failure involves the changed surface when it exercises shared code, public
-API, features, or dependencies of the change, not merely because its package
-is named in the task.
+When the user limits execution, deliver the requested static review or
+uncommitted diff. If they explicitly requested a commit with skipped checks,
+name those checks in the commit message and honor mandatory pre-commit gates.
+Rerun applicable gates on the integrated tree after a rebase, merge, or
+cherry-pick that brings in other work.
 
 ## 7. Scope escalation
 

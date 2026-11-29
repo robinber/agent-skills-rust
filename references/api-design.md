@@ -42,9 +42,9 @@ the rules below are the ones most often missed.
   builder. Leave closed sets, such as protocol states that callers must match
   exhaustively, exhaustive.
 - Seal traits that downstream crates should not implement.
-- Accept ranges in public APIs as `impl RangeBounds<T>` rather than a concrete
-  `std::ops::Range<T>`; the `core::range` types (1.95, 1.96) coexist with the
-  legacy ones, and this signature accepts both.
+- Accept `impl RangeBounds<T>` when the operation has defined behavior for
+  open, closed, and unbounded endpoints. Keep a concrete `Range<T>` when
+  callers must supply a bounded half-open interval.
 
 ## 2. Cargo features
 
@@ -60,8 +60,9 @@ the rules below are the ones most often missed.
 - Use `dep:` for optional dependencies so they do not become implicit features,
   and weak `?` forwarding (`"serde?/std"`) so a feature does not force an
   optional dependency on.
-- Put test fakes and hooks needed by integration tests behind a non-default
-  `test-util` feature instead of making them unconditionally public.
+- Share fixtures between integration tests under `tests/common/`. If tests
+  need hooks inside the library, consider a non-default `test-util` feature
+  and account for the public API it exposes.
 - Feature names and defaults are public API; see section 4.
 
 ## 3. Async traits and auto traits

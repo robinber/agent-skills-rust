@@ -18,9 +18,15 @@ The [full instructions](SKILL.md) also link to guides on starting a workspace, w
 
 ## Use it in a project
 
-Point your project's agent instructions to [`SKILL.md`](SKILL.md). The [project template](templates/AGENTS.snippet.md) has space for details such as a CI-only feature combination or the command your team runs before a commit. A first review can start with this question.
+From the root of a consuming Git repository, install the skill at the name its metadata declares. A submodule records the revision used by that project.
 
-> Use rust-strict to review this diff. Which crates and features does it affect, and which tests cover the change?
+```sh
+git submodule add https://github.com/robinber/agent-skills-rust.git .agents/skills/rust-strict
+```
+
+On an existing clone of a project that already tracks this submodule, run `git submodule update --init -- .agents/skills/rust-strict`. The [project template](templates/AGENTS.snippet.md) shows how to reference the same checkout from other agents and where to put project-specific CI commands.
+
+> Use $rust-strict to review this diff. Which crates and features does it affect, and which tests cover the change?
 
 ## Working on the skill
 

@@ -41,8 +41,10 @@ assumption.
 - Bound decompression and archive expansion by output size and entry count;
   reject entries that escape the extraction root through path traversal,
   absolute paths, or symlinks.
-- Reject absolute paths and `..` components in untrusted paths before joining:
-  `Path::join` with an absolute argument replaces the base entirely.
+- When input must stay below a directory, reject `Prefix`, `RootDir`, and
+  `ParentDir` components before joining it. On Windows a rooted or
+  drive-relative path can change the base even when `is_absolute()` is false.
+  Lexical checks alone cannot confine symlinks or concurrent replacements.
 - Do not check and then act on the filesystem (`exists()` followed by open or
   create): another process can change it in between. Open with `create_new`,
   or attempt the operation and handle its error.

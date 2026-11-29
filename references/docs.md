@@ -29,9 +29,9 @@
 
 ## 3. Gates
 
-Use the scoped rustdoc command in `references/workflow.md` when public docs
-change. Under `RUSTDOCFLAGS="-D warnings"` (not `RUSTFLAGS`), broken intra-doc
-links, bare URLs, and links from public docs to private items
-(`rustdoc::private_intra_doc_links`, warn-by-default) fail the build. Verify
-both rustdoc and doctests before finalizing public documentation changes
-unless the repository documents a different split.
+Use the scoped rustdoc command in `references/workflow.md` for content
+rendered by rustdoc, including an embedded README. Set
+`RUSTDOCFLAGS="-D warnings"` to catch warnings such as broken intra-doc
+links. Run doctests when a runnable example changes. For a standalone guide,
+exercise the changed command or check the changed link directly. Apply any
+additional checks required by the repository.
