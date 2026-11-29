@@ -145,7 +145,8 @@ the surface still uncovered. Then choose the state:
 | Optional tool unavailable, fallback covers the claim | `COMPLETE`; mention the omission when relevant |
 | Relevant check unavailable, outcome does not depend on it | `COMPLETE WITH GAPS` |
 | Required gate unavailable locally, CI is the authoritative pending runner | At best `COMPLETE WITH GAPS`; never claim it passed |
-| Required gate fails with an introduced or affected failure | `BLOCKED` until fixed or the user changes the contract |
+| Required gate fails with an introduced, affected, or indeterminate failure | `BLOCKED` until fixed or the user changes the contract |
+| Required gate fails only for an unrelated pre-existing cause | `COMPLETE WITH GAPS` with the scoped claim; `BLOCKED` when the contract requires the gate to pass before commit |
 | Verification or release task needs an unavailable row | `BLOCKED` |
 
 A required gate that did not run blocks the commit as well as the claim:
@@ -165,15 +166,21 @@ Classify every observed failure:
   failure and the claim does not depend on the broken path; otherwise
   `BLOCKED` until fixed or the scope shrinks.
 - **Unrelated pre-existing**: predates the change and does not involve the
-  changed surface. Report it with evidence and keep the scoped claim.
+  changed surface. Report it with its baseline and keep the scoped claim,
+  supported by checks that exercise the change. The gate still did not pass,
+  so the state is at best `COMPLETE WITH GAPS`; it is `BLOCKED` when the
+  failure keeps the gate from exercising the change or the requested outcome
+  needs that gate. When the contract requires the gate to pass before commit,
+  do not commit: report `BLOCKED` with the scoped claim, and leave the repair
+  to a separate change.
 - **Indeterminate**: no baseline distinguishes the cases. Build a narrower
-  reproducer or report the gap; in a required gate it prevents `COMPLETE`.
+  reproducer or report the gap; in a required gate it is `BLOCKED`.
 
 A pre-existing classification needs baseline evidence: the same command failing
-on the pre-change tree, or authoritative CI history. A failure involves the
-changed surface when it exercises shared code, public API, features, or
-dependencies of the change, not merely because its package is named in the
-task.
+the same way on the pre-change tree, or authoritative CI for the base commit.
+A failure involves the changed surface when it exercises shared code, public
+API, features, or dependencies of the change, not merely because its package
+is named in the task.
 
 ## 7. Scope escalation
 

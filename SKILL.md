@@ -159,19 +159,26 @@ The minimum evidence for each touched surface in `references/workflow.md` is
 the floor for `COMPLETE`. Beyond that floor, only the gates that
 `references/workflow.md` defines as required can block. Classify every observed
 failure as introduced, affected pre-existing, unrelated pre-existing, or
-indeterminate before choosing a state. Never repair an unrelated failure out of
-scope to get a green global run, and never claim that global gate passed. Run
-the final diff audit in `references/workflow.md` before reporting.
+indeterminate before choosing a state; a pre-existing class needs a baseline:
+the same check failing the same way on the base tree or in authoritative CI
+for the base commit. Never repair an unrelated failure out of scope to get a
+green global run, and never claim that global gate passed. Run the final diff
+audit in `references/workflow.md` before reporting.
 
 ## Report
 
 - **COMPLETE**: the work is done, the floor verification ran, and every
   required gate passed.
-- **COMPLETE WITH GAPS**: the work is done and no required gate is known to
-  fail, but some relevant checks could not run. Not allowed when the requested
-  outcome itself needs the missing evidence.
-- **BLOCKED**: a conflict, missing approval, missing prerequisite, failing
-  required gate, or outcome-critical missing check prevents a valid claim.
+- **COMPLETE WITH GAPS**: the work is done, but some relevant checks could not
+  run, or a required gate fails only for an unrelated pre-existing cause. Not
+  allowed when the requested outcome needs what the gap or failure leaves
+  unproven.
+- **BLOCKED**: a conflict, missing approval, missing prerequisite,
+  outcome-critical missing check, or a required gate failure that the change
+  introduced, that involves the changed surface, or that no baseline explains
+  prevents a valid claim. An unrelated pre-existing failure in a gate the
+  contract requires to pass before commit blocks the commit: report `BLOCKED`
+  and keep the scoped claim with its evidence.
 
 After code or manifest changes, end with:
 
@@ -179,7 +186,7 @@ After code or manifest changes, end with:
 **State:** COMPLETE | COMPLETE WITH GAPS | BLOCKED — one-line reason
 **Changed:** 1–5 bullets; flag public API, unsafe, MSRV, dependency, or feature impact
 **Verified:** `exact command` → result (what it covers), one line each
-**Not covered:** gaps, classified pre-existing failures, approvals relied on, follow-ups
+**Not covered:** gaps, classified pre-existing failures with their baselines, approvals relied on, follow-ups
 ```
 
 Omit **Not covered** when it would be empty. Name targets, features, or
