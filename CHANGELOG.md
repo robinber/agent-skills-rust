@@ -5,11 +5,12 @@
 Corrected:
 
 - `errors.md`: an error type gets the traits its consumers need, not
-  `Error` and `Send + Sync + 'static` everywhere. A `tokio::spawn` result
-  returns through its `JoinHandle` with `Send + 'static` alone; `?` into
-  `anyhow` or a boxed error, `source()` chaining, and sending a value to
-  another thread keep their bounds. Compiled with Tokio 1.54.1 on Rust
-  1.100.0.
+  `Error` and `Send + Sync + 'static` everywhere. `?` needs a `From` impl of
+  the target error type, and the blanket impls of `anyhow::Error` and
+  `Box<dyn Error + Send + Sync + 'a>` set their own bounds; `source()`
+  chaining and sending a value to another thread keep theirs. A
+  `tokio::spawn` result returns through its `JoinHandle` with
+  `Send + 'static` alone. Compiled with Tokio 1.54.1 on Rust 1.100.0.
 - `SKILL.md`, `workflow.md`: a required gate that fails only for an unrelated
   pre-existing cause, shown by the same check on the base tree or by
   authoritative CI for the base commit, gives `COMPLETE WITH GAPS` with the
