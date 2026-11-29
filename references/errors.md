@@ -11,10 +11,18 @@ Contents: 1. Error design · 2. Never swallow failures · 3. Panic contract ·
   `anyhow::Error`. Follow the repository's convention. Use `thiserror` when it
   is already present or clearly worth adding; a small type can implement
   `Display`, `Error`, and `From` by hand.
-- Every error type, in applications too, implements `std::error::Error` (and
-  so `Display` and `Debug`) and is `Send + Sync + 'static`. A bare category
-  enum without them cannot cross `?` into `anyhow`, a task boundary, or a
-  reporter that walks `source()`.
+- Give an error type the traits its consumers need. `?` converts the error
+  through a `From` impl of the function's error type. A custom type reaches
+  `anyhow::Error` through a blanket impl that needs `std::error::Error` (and
+  so `Display` and `Debug`) and `Send + Sync + 'static`, and
+  `Box<dyn Error + Send + Sync + 'a>` through one that needs
+  `Error + Send + Sync + 'a`, where `'a` is `'static` unless written. A
+  reporter that walks `source()` needs `Error`, and a type stored as another
+  error's source needs `Error + 'static`; sending a value to another thread
+  needs `Send`, plus `'static` for `std::thread::spawn`. A `tokio::spawn`
+  task returns its result through the `JoinHandle` with `Send + 'static`
+  alone, without `Error` or `Sync`, so a domain category enum may stay a plain
+  enum until one of those error APIs consumes it.
 - Binaries may use `anyhow::Result` or `Box<dyn Error + Send + Sync>` at the
   top level, attaching context with `.context(...)` that says what was being
   attempted.
