@@ -23,8 +23,9 @@ path. The install directory name must be `rust-strict`.
    exist.
 5. Subsystem documentation next to the code being changed.
 
-When these documents appear to disagree, stop and surface the conflict. Do not
-silently choose the interpretation that permits more work.
+Apply repository rules to their stated scope. When two binding rules govern
+the same decision and the requested outcome leaves the conflict unresolved,
+quote both and pause the affected work.
 
 ## Package facts
 

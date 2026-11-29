@@ -8,10 +8,14 @@ checks · 4. Publication
 
 ## 1. Choosing and adding
 
-- Never write a crate name, version, feature, or API from memory: hallucinated
-  names get registered by attackers, and major versions rename APIs. Add
-  dependencies with `cargo add <name>[@<version>] -F <features>`.
-- Read the full `cargo info <name>` output (Cargo 1.82+): a `+deprecated`
+- Verify the crate name, source, features, and version in the workspace
+  manifest, lockfile, resolved source, or upstream docs. Inherit an existing
+  workspace dependency when appropriate. For a new registry dependency,
+  `cargo add <name>[@<version>] -F <features>` updates the manifest.
+  For a local path, vendored crate, or offline workspace, inspect that
+  source and its manifest directly.
+- For a registry crate, inspect `cargo info <name>@<version>` (Cargo 1.82+):
+  a `+deprecated`
   version suffix, the features, and `rust-version`. It does not print the
   README; follow its documentation and repository links for that. `cargo add`
   does not warn about deprecated or tombstone releases.

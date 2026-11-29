@@ -9,8 +9,8 @@ Contents: 1. Modern std over legacy crates · 2. Ownership in signatures ·
 
 ## 1. Modern std over legacy crates
 
-Use the std facility when the declared `rust-version` allows it, and never use
-an API or syntax newer than that MSRV. Clippy's `incompatible_msrv` flags many
+Prefer the std facility when it preserves the required behavior and fits the
+declared `rust-version`. Clippy's `incompatible_msrv` flags many
 too-new library items, but not syntax, trait bounds, or test code; only a
 build on the MSRV toolchain proves compatibility. Modernize code you touch,
 not unrelated code.
@@ -21,8 +21,8 @@ not unrelated code.
 | `once_cell::sync::OnceCell` with infallible init (`get_or_try_init` is unstable) | `std::sync::OnceLock` | 1.70 |
 | `once_cell::unsync::Lazy` | `std::cell::LazyCell` | 1.80 |
 | `atty` | `std::io::IsTerminal` | 1.70 |
-| `crossbeam::scope` | `std::thread::scope` | 1.63 |
-| `num_cpus::get` (logical CPU count only) | `std::thread::available_parallelism` | 1.59 |
+| `crossbeam::scope` | `std::thread::scope` when an automatically joined child's panic may propagate to the parent. If the caller handles the error returned by Crossbeam, join explicitly and preserve that contract. | 1.63 |
+| `num_cpus::get` when sizing a worker pool | `std::thread::available_parallelism()` returns a fallible estimate. Preserve the caller's error or fallback policy. | 1.59 |
 | `memoffset` | `std::mem::offset_of!` | 1.77 |
 | `home`, `dirs::home_dir` for the home directory only | `std::env::home_dir` | 1.87 |
 | `as_any()` / `as_super()` helper methods | trait upcasting (`&dyn Sub` to `&dyn Super`) | 1.86 |
@@ -95,7 +95,9 @@ to silence on any toolchain; remove it with the fix (1.100 removed the lint).
 - Provide `Default` (derived when possible) when `new()` takes no arguments.
 - Mark functions whose return value is the point (pure computations, builder
   methods returning `Self`, guard constructors) `#[must_use]`.
-- Call `std::process::exit` only from `main`; it skips destructors.
+- Keep process exit at the CLI boundary. It skips destructors. If an existing
+  CLI library offers a documented, exiting convenience method, use its
+  fallible counterpart in reusable code and preserve both caller contracts.
 
 ## 4. Porting from other languages
 

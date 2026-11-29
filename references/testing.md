@@ -9,8 +9,8 @@ Contents: 1. `cargo test` shapes · 2. Test boundary · 3. Fixtures and oracles 
 
 ## 1. Canonical `cargo test` shapes
 
-Keep Cargo package, target, and feature options before the positional test
-filter. Put libtest options after `--`.
+Pass package, target, and feature options to Cargo. Put libtest options
+after `--`.
 
 ```bash
 cargo test -p <package> <target-selection> <feature-selection>
@@ -22,10 +22,11 @@ cargo test -p <package> --doc <feature-selection>
 Replace `<target-selection>` with options such as `--lib`, `--bin <name>`,
 `--test <name>`, or omit it. Replace `<feature-selection>` with
 `--all-features`, `--no-default-features`, `--features <features>`, or omit it.
-Do not place feature options after `<test-filter>`.
 
 ## 2. Select the test boundary
 
+- Start with the repository's nearest regression test or fixture. Extend it
+  when it can demonstrate the failure through the affected interface.
 - Use unit tests for isolated module behavior and internal invariants.
 - Use integration tests for public APIs, package boundaries, and CLI/process
   behavior.
@@ -37,13 +38,12 @@ Do not place feature options after `<test-filter>`.
 - Add a regression that fails for the original bug when fixing a defect. When
   none is possible (hardware, UI, a foreign runtime), say so under **Not
   covered** instead of leaving the fix silently untested.
-- When a test conflicts with the specification, stop and report it. Never edit,
-  special-case, delete, or `#[ignore]` a test, or weaken an assertion, to get a
-  green run. Every ignore carries `#[ignore = "reason"]` and is reported.
-- Removing a test for any other reason takes the same care: state which
-  behavior was removed or which test still covers it. A test that disagrees
-  with the documentation is a specification conflict too; never rewrite the
-  docs to match the code and drop the assertion.
+- An explicit behavior change can supersede an old assertion. Update the
+  expectation, preserve unrelated assertions, and align the public docs.
+  If the intended contract is unclear, surface the conflict. Never weaken,
+  delete, or ignore a test merely to get green. When removing a test, name
+  the retired behavior or the remaining coverage. Explain any new ignore with
+  `#[ignore = "reason"]` and report the coverage it removes.
 - Confirm the test you claim actually ran. A filter that matches nothing prints
   `0 passed` and still exits 0 (use `-- --exact` for one test); `[[test]]`
   targets whose `required-features` are disabled are skipped silently; and
@@ -78,7 +78,7 @@ properties with fixed regressions for known edge cases.
 | Parsing, round trips, coalescing, arithmetic | Table-driven tests, then property tests (`proptest`) |
 | Parsers of untrusted input or binary formats | Property tests, then targeted fuzzing (`cargo fuzz`) when risk warrants |
 | Proc macros, type-state APIs, complex bounds | Compile-pass and compile-fail tests (for example `trybuild`) with reviewed diagnostics |
-| Stable textual output or serialized formats | Snapshot tests (`insta`): observe the mismatch first, accept intended changes with `cargo insta accept` (not the interactive `review`), review the diff, never hand-edit snapshots, delete leftover `.snap.new` and `.pending-snap` files |
+| Stable textual output or serialized formats | Use the repository's snapshot tool. Inspect the mismatch against the intended output, accept only the reviewed changes, and rerun the affected test. |
 | Performance claims | Before/after benchmark (`criterion`, `divan`) in a relevant profile; do not claim unmeasured speedups |
 | Unsafe memory behavior | Focused safe-API tests and Miri when compatible |
 | Concurrency/cancellation | Deterministic coordination, model testing (`loom`) where practical; see `references/concurrency.md` |
@@ -88,6 +88,13 @@ properties with fixed regressions for known edge cases.
 | MSRV-sensitive behavior | Declared-MSRV test/check row or repository MSRV CI job |
 
 Do not add heavy infrastructure without risk-based justification.
+
+With Insta, list existing work using `cargo insta pending-snapshots` before
+generating updates. Select the reviewed snapshot with
+`cargo insta accept --snapshot <snapshot-id>` (use the file and line for an
+inline snapshot). Keep unrelated pending files intact. If a pending update
+already exists for the same assertion, preserve it and resolve the overlap
+before regenerating it.
 
 ## 5. Determinism and gaps
 
@@ -102,8 +109,9 @@ Do not add heavy infrastructure without risk-based justification.
   which needs Tokio's `test-util` feature).
   `#[tokio::test]` is single-threaded by default; use
   `flavor = "multi_thread"` when the test needs cross-thread behavior.
-- Integration tests cannot see `#[cfg(test)]` items; expose shared fakes
-  through a `test-util` feature (see `references/api-design.md`).
+- Integration tests link the library without its `#[cfg(test)]` items. Keep
+  helpers shared by test targets in `tests/common/mod.rs`. Use a deliberate
+  test-support feature when consumers need access to library-side hooks.
 - Bound retries, generated cases, queues, and timeouts.
 - When an external service, privileged device, target, or machine-specific
   harness cannot run, use the unavailable-tool procedure in

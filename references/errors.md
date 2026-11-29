@@ -6,11 +6,12 @@ Contents: 1. Error design · 2. Never swallow failures · 3. Panic contract ·
 ## 1. Error design
 
 - Return `Result` for every recoverable failure and propagate with `?`.
-- Libraries return concrete, matchable error types, usually one enum per module
-  or operation family; they never erase errors early into `Box<dyn Error>` or
-  `anyhow::Error`. Follow the repository's convention. Use `thiserror` when it
-  is already present or clearly worth adding; a small type can implement
-  `Display`, `Error`, and `From` by hand.
+- Choose the error type from the caller's recovery decisions. Reuse an
+  existing type such as `io::Error` when its categories suffice. Introduce a
+  domain type when callers must distinguish domain failures. A boundary
+  accepting errors from arbitrary implementations can erase the concrete
+  type if callers only propagate or report it. Preserve the source chain.
+  Use `thiserror` when it fits the repository.
 - Give an error type the traits its consumers need. `?` converts the error
   through a `From` impl of the function's error type. A custom type reaches
   `anyhow::Error` through a blanket impl that needs `std::error::Error` (and

@@ -1,8 +1,4 @@
 interface:
   display_name: "Rust Strict"
   short_description: "Write and verify release-quality Rust"
-  default_prompt: >-
-    Use $rust-strict to create, build, refactor, port, debug, review, or
-    document this Rust project with idiomatic modern Rust and strict Cargo,
-    lint, API, ownership/RAII, unsafe, error-handling, and verification
-    discipline.
+  default_prompt: "Use $rust-strict to review this Rust diff and identify which tests exercise the affected behavior."

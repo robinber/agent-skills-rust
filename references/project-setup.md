@@ -15,9 +15,10 @@ user asks you to fill.
   keep CLI dependencies out of a library that other packages consume.
 - Give a binary with testable logic a `lib.rs` next to `main.rs` and keep
   `main.rs` thin (see `references/cli-systems.md`).
-- In a workspace, use a virtual root manifest, keep members under `crates/`
-  named after the crate, and centralize shared metadata, dependency versions,
-  and lints:
+- Keep a root package when it represents the product. A virtual root works
+  well for peer packages. Follow the layout of existing members and check
+  `default-members` when choosing which packages to verify. For example,
+  peer packages under `crates/` can share metadata, dependencies, and lints:
 
 ```toml
 [workspace]
@@ -144,9 +145,9 @@ allow-dbg-in-tests = true
 
 ## 4. Dependencies and supply chain
 
-- Add dependencies with `cargo add` and check them with `cargo info`; never
-  write crate names, versions, or features from memory (see
-  `references/dependencies-release.md`).
+- Verify the source before adding a dependency. Inherit existing workspace
+  entries or use the package's established source. For registry packages,
+  see `references/dependencies-release.md`.
 - Commit `Cargo.lock` by default for libraries and binaries alike, as Cargo's
   guidance suggests; it makes CI and bisection reproducible. Libraries also
   need a CI job that runs after `cargo update` so the latest compatible
@@ -179,9 +180,9 @@ global-min-publish-age = "7 days"
 
 ## 5. CI baseline
 
-Adapt package and feature selection to the repository; replace
-`--all-features` with explicit rows or a feature powerset when features are
-mutually exclusive.
+The example assumes additive features. When features exclude or require one
+another, use the supported rows in both the Cargo and cargo-hack commands.
+See `references/workflow.md` for constrained matrices.
 
 ```bash
 cargo fmt --all --check
