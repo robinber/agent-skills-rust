@@ -26,8 +26,8 @@ not unrelated code.
 | `memoffset` | `std::mem::offset_of!` | 1.77 |
 | `home`, `dirs::home_dir` for the home directory only | `std::env::home_dir` | 1.87 |
 | `as_any()` / `as_super()` helper methods | trait upcasting (`&dyn Sub` to `&dyn Super`) | 1.86 |
-| `unwrap()` on `Result<T, Infallible>` or `Result<T, !>` | `let Ok(v) = result;` | 1.82 |
-| `std::convert::Infallible` or an empty enum as the "cannot happen" type in new code | the never type `!` (`Infallible` is its alias from 1.100) | 1.100 |
+| `unwrap()` on `Result<T, Infallible>` | `let Ok(v) = result;` | 1.82 |
+| `std::convert::Infallible` or an empty enum as the "cannot happen" type in new code | the never type `!`, including `Result<T, !>` (`Infallible` is its alias) | 1.100 |
 | `scopeguard::guard`, `defer!` (cleanup that always runs) | `std::mem::DropGuard` (`core::mem::DropGuard` in `no_std`) | 1.100 |
 | parsing or unwrapping inside an arm after a guard | `if let` guards (`Some(s) if let Ok(n) = s.parse() =>`) | 1.95 |
 | `retain` plus clones or index loops to remove and collect | `extract_if` | 1.87 (`Vec`, `LinkedList`), 1.88 (hash collections), 1.91 (B-tree collections) |
@@ -112,8 +112,11 @@ Translate the design, not the syntax:
   it exists.
 - Do not implement `Deref` to simulate inheritance; `Deref` is for smart
   pointers.
-- Keep `Arc<Mutex<T>>`, `Rc<RefCell<T>>`, and `Box<T>` out of public
-  signatures; expose an owning type with methods instead.
+- Hide internal storage and synchronization behind the owning type's methods
+  when callers do not need access to its `Arc<Mutex<T>>` or `Rc<RefCell<T>>`.
+  Expose `Box<T>` when boxed ownership is part of the contract. For example,
+  returning `Box<dyn Trait>` lets the caller own the chosen implementation
+  and invoke a consuming `self: Box<Self>` method.
 - Replace exceptions with `Result`, null with `Option`, and runtime type checks
   with enums.
 

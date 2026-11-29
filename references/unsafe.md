@@ -115,14 +115,20 @@ For every foreign boundary, record and verify:
 - **Strings and buffers**: length, encoding, and termination on both sides.
 - **Ownership**: which side allocates and which frees, and the double-free and
   leak behavior of every error path.
-- **Callbacks and unwinding**: threading, reentrancy, and context-pointer
-  lifetime. Since Rust 1.81 a Rust panic escaping an `extern "C"` function
-  aborts the process; use `catch_unwind` when an abort is unacceptable, and
-  `extern "C-unwind"` when unwinding across the boundary is intended. Foreign
-  exceptions unwinding into an `extern "C"` function remain undefined
-  behavior. Give every entry point that foreign code calls (a callback, an
-  Objective-C method implementation) its own backstop, and check out-of-band
-  arguments (null, sentinel event types) before dereferencing anything.
+- **Callbacks**: document threading, reentrancy, and context-pointer lifetime.
+  Check out-of-band arguments (null, sentinel event types) before dereferencing
+  anything.
+- **Unwinding**: since Rust 1.81 a Rust panic escaping an `extern "C"`
+  function aborts the process. If the caller must survive, return errors for
+  expected failures. With `panic = "unwind"`, catch unwinding Rust panics
+  with `catch_unwind` inside each foreign entry point (including Objective-C
+  methods) and map them to the caller's error result. Keep panic hooks,
+  destructors run during unwinding, and error handling (including dropping
+  the panic payload) panic-free. With `panic = "abort"`, even a panic inside
+  `catch_unwind` aborts, so every callback path and its callees must be
+  panic-free if the caller must survive. Use `extern "C-unwind"` when both
+  sides agree to let unwinding cross the boundary. A foreign exception
+  entering Rust across a non-unwinding ABI causes undefined behavior.
 - **Errors**: how foreign error codes or `errno` map to typed Rust errors.
 
 Generated bindings and vendored stubs may contain bulk `unsafe`; isolate them
