@@ -17,9 +17,12 @@ Contents: 1. Where policy lives · 2. Toolchain floors · 3. Ratchet ·
 - **Cargo's own lints** (`cargo::*`, Cargo 1.100): manifest and dependency
   checks such as `unused_dependencies` and `missing_lints_inheritance`. They
   warn by default with no configuration; a level changes in `[lints.cargo]` or
-  `[workspace.lints.cargo]`, keyed without the `cargo::` prefix. `-D warnings`
-  and `RUSTDOCFLAGS` are rustc and rustdoc flags and never reach them; only
-  `CARGO_BUILD_WARNINGS=deny` turns them into failures. Fix what they report
+  `[workspace.lints.cargo]`, keyed without the `cargo::` prefix. A lint set to
+  `deny` there fails the build by itself. One left at `warn` fails it only
+  under `CARGO_BUILD_WARNINGS=deny` (`build.warnings`), and only while its
+  warning remains; manifest warnings that are not lints, such as an unused
+  manifest key, stay warnings even then. `-D warnings` and `RUSTDOCFLAGS` are
+  rustc and rustdoc flags and never reach Cargo's lints. Fix what they report
   rather than lowering the level.
 - **`clippy.toml`**: thresholds, `doc-valid-idents`, and the `allow-*-in-tests`
   keys. Clippy reads the MSRV from `rust-version`; set `msrv` only when it must
@@ -76,10 +79,19 @@ explicit approval (see `SKILL.md`).
   casually suppress correctness or safety lints.
 - Package lints apply to every target. Test-only panics and unwraps need the
   `allow-unwrap-in-tests`, `allow-expect-in-tests`, `allow-panic-in-tests`, and
-  `allow-dbg-in-tests` keys. They cover `#[test]` functions and items under
-  `#[cfg(test)]`, not plain helper functions in `tests/`; mark a shared helper
-  module with `#![cfg(test)]`. Do not claim tests are exempt without checking
-  these keys and the lint table.
+  `allow-dbg-in-tests` keys. They cover `#[test]` functions and items under a
+  literal `#[cfg(test)]`. Other helpers in an integration test depend on the
+  layout, as observed with all four keys: on Clippy 1.100.1 they pass in a
+  standalone package's `tests/` but fail in a workspace member's
+  `crates/member/tests/`, because Clippy 1.100 recognizes a crate root whose
+  path, as Cargo passes it from the workspace root, starts with `tests/`;
+  Clippy 1.99.1 fails both. Start such a file or shared helper module with
+  `#![cfg(test)]`, a condition the default test harness always meets. A
+  compound gate is not recognized either: on Clippy 1.99.1 and 1.100.1, a
+  helper under `#[cfg(all(test, feature = "provider"))]` fails, while the
+  separate attributes `#[cfg(test)]` and `#[cfg(feature = "provider")]` on the
+  same item pass. Do not claim tests are exempt without checking these keys
+  and the lint table.
 
 ## 5. Groups
 

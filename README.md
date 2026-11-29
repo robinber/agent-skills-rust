@@ -104,10 +104,10 @@ Always perform a post-install discovery check:
 ```bash
 cd .agents/skills/rust-strict
 git fetch --tags
-git checkout v2.2.1
+git checkout v2.2.2
 cd -
 git add .agents/skills/rust-strict
-git commit -m "Pin rust-strict skill to v2.2.1"
+git commit -m "Pin rust-strict skill to v2.2.2"
 ```
 
 ### Wire agent project files

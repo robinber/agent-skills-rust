@@ -1,5 +1,31 @@
 # Changelog
 
+## 2.2.2 — 2026-11-29
+
+Corrected:
+
+- `lints.md`, `workflow.md`, `project-setup.md`: `CARGO_BUILD_WARNINGS=deny`
+  is not the only way Cargo's own lints fail. A lint set to `deny` in
+  `[lints.cargo]` fails the build by itself; `build.warnings = "deny"` fails
+  on lints left at `warn` while their warning remains, and leaves manifest
+  warnings that are not lints, such as an unused manifest key, as warnings.
+  Checked with `unused_dependencies` on Cargo 1.100.1.
+- `lints.md`: on Clippy 1.100.1 the `allow-*-in-tests` keys cover helpers in
+  a standalone package's `tests/`, but not those in a workspace member's
+  `crates/member/tests/`, which still need `#![cfg(test)]`; Clippy 1.99.1
+  covers neither. A helper under `#[cfg(all(test, feature = "..."))]` needs
+  `#[cfg(test)]` and `#[cfg(feature = "...")]` as separate attributes.
+  Checked with the four keys on Clippy 1.99.1 and 1.100.1.
+
+Added:
+
+- `unsafe.md`: a `Box` handed over and taken back goes through
+  `Box::into_raw` and `Box::from_raw`, or `Box::into_non_null` and
+  `Box::from_non_null` from MSRV 1.99, rather than `Box::leak`, whose
+  documentation calls rebuilding a `Box` from the leaked reference a grey area
+  to avoid. The `NonNull` pair was compiled on Rust 1.98.0 (E0658), 1.99.1,
+  and 1.100.1.
+
 ## 2.2.1 — 2026-11-29
 
 Corrected:

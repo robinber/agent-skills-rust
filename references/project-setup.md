@@ -197,9 +197,10 @@ Add a Miri job for crates that contain `unsafe` and `cargo semver-checks` for
 published libraries. On Cargo 1.97 or newer, `CARGO_BUILD_WARNINGS=deny`
 denies rustc, Clippy, and rustdoc warnings in one setting; older Cargo ignores
 it, so keep `-D warnings` on MSRV rows. Set it for the whole job on stable
-rows: from Cargo 1.100 it is the only setting that fails on Cargo's own lints,
-which `-D warnings` never sees. When the suite runs under nextest, keep
-a separate `cargo test --doc` step because nextest does not run doctests.
+rows: from Cargo 1.100 it is the only setting that fails on Cargo's own lints
+at their default `warn` level, which `-D warnings` never sees. When the suite
+runs under nextest, keep a separate `cargo test --doc` step because nextest
+does not run doctests.
 
 ## 6. Library documentation
 

@@ -87,7 +87,12 @@ before preferring the unchecked call.
 - Error and early-return paths must leave no broken invariant, and drop paths
   must be sound. `ManuallyDrop`, raw ownership transfer, and custom
   deallocation need an exactly-once release proof (see
-  `references/ownership-raii.md`).
+  `references/ownership-raii.md`). To hand a `Box` over and take it back,
+  prefer `Box::into_raw` and `Box::from_raw`, or `Box::into_non_null` and
+  `Box::from_non_null` when the MSRV is 1.99 or newer, over `Box::leak`, whose
+  documentation calls rebuilding a `Box` from the leaked reference a grey area
+  to avoid. The release proof still names who owns the allocation in between
+  and shows that the `Box` is rebuilt once.
 - `unsafe impl Send` or `unsafe impl Sync` is new unsafe: it needs the
   approval rule in `SKILL.md` and a local proof. On a generic type, bound the
   parameter (`T: Send`, `T: Sync`) unless the proof says why it is not needed.
