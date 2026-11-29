@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.2.3 — 2026-11-29
+
+Corrected:
+
+- `ownership-raii.md`: the `DropGuard` example rolls back a partial batch
+  through an exclusive borrow. Normal scope exit and early return through
+  `?` drop the guard even under `panic = "abort"`.
+- `unsafe.md`: `catch_unwind` at a callback boundary catches only unwinding
+  Rust panics. An abort build requires panic-free callbacks to keep the
+  foreign caller alive.
+- `concurrency.md`: a pinned future can borrow local data across `select!`
+  iterations. A supervised task can keep running while a branch handler waits.
+- `idioms.md`: a public `Box` can express ownership or dynamic dispatch.
+  Irrefutable `Ok` patterns with `Infallible` require Rust 1.82, and spelling
+  the type as `Result<T, !>` requires 1.100.
+- `project-setup.md`: one package can contain a library and multiple binaries.
+  Use a workspace when targets need separate packages.
+
 ## 2.2.2 — 2026-11-29
 
 Corrected:

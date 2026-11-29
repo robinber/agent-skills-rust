@@ -10,9 +10,9 @@ user asks you to fill.
 
 ## 1. Layout
 
-- Start with one package. Split into a workspace when a second artifact
-  (library, binary, proc macro) or a real dependency boundary appears, not for
-  hypothetical reuse.
+- Start with one package. Its targets can include one library and multiple
+  binaries. Use a workspace when you need separate packages, for example to
+  keep CLI dependencies out of a library that other packages consume.
 - Give a binary with testable logic a `lib.rs` next to `main.rs` and keep
   `main.rs` thin (see `references/cli-systems.md`).
 - In a workspace, use a virtual root manifest, keep members under `crates/`

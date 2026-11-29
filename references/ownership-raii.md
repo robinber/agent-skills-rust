@@ -63,31 +63,31 @@ is 1.100 or newer, instead of a hand-written guard type or `scopeguard::guard`.
 It owns a value, derefs to it, and passes it to the closure when dropped:
 
 ```rust
-use std::{fs, io, mem::DropGuard, path::Path};
+use std::{mem::DropGuard, num::ParseIntError};
 
-fn replace_file(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    let tmp = DropGuard::new(path.with_extension("tmp"), |tmp| {
-        // Best-effort cleanup; the error that got us here is the one to report.
-        let _ = fs::remove_file(tmp);
-    });
-    fs::write(&*tmp, bytes)?; // an early return removes the temporary file
-    fs::rename(&*tmp, path)?;
-    DropGuard::dismiss(tmp); // success: the closure never runs
+fn append_ports(ports: &mut Vec<u16>, fields: &[&str]) -> Result<(), ParseIntError> {
+    let original_len = ports.len();
+    let mut ports = DropGuard::new(ports, |ports| ports.truncate(original_len));
+    for field in fields {
+        ports.push(field.parse()?);
+    }
+    DropGuard::dismiss(ports); // keep the whole batch
     Ok(())
 }
 ```
 
-- The closure is the destructor, so the contract above applies to it: it is
-  synchronous, bounded, and must not panic. It runs on every exit that drops
-  the guard, including unwinding, and never under `panic = "abort"` or
-  `mem::forget`.
+- Keep the cleanup closure synchronous, bounded, and panic-free. Dropping
+  the guard runs it on normal scope exit and on early returns through `?`,
+  even with `panic = "abort"`. An unwinding panic drops the guard as it
+  unwinds past it. An aborting panic skips stack unwinding, and
+  `mem::forget(guard)` skips this guard's destructor.
 - Bind the guard to a named variable. `DropGuard::new` is `#[must_use]`, but
   `let _ = DropGuard::new(..)` satisfies that and runs the cleanup immediately.
 - Cancel with `DropGuard::dismiss(guard)`, an associated function that returns
   the value and drops the closure without running it. Never cancel with
   `mem::forget`, which leaks the value and everything the closure captured.
-- Hand the cleanup its state as the guarded value rather than capturing it;
-  use `DropGuard::new((), |()| ..)` when there is none.
+- Pass the resource to clean up as the guarded value. Use
+  `DropGuard::new((), |()| ..)` when there is none.
 - Write a named `#[must_use]` guard type instead when the guard is returned to
   callers, stored in a field, or carries lifecycle state: the closure type
   cannot be named, and a public guard deserves its own documentation.

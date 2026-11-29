@@ -52,17 +52,20 @@ Contents: 1. Ownership and supervision · 2. Locks and shared state ·
 - Make cancellation before commit harmless; after commit, make the result
   observable and idempotent or compensate explicitly.
 - Do not rely on destructors to perform async cleanup.
-- In `select!` loops, use only cancellation-safe branches. A cancelled
-  non-cancellation-safe future (a partial `read_exact`, a half-written frame)
-  loses data silently. A losing `Sender::send` branch drops its message, so
+- In `select!` loops, require cancellation safety for operations the loop
+  drops and restarts. Cancelling a partial `read_exact` or a half-written
+  frame can lose data. A losing `Sender::send` branch drops its message, so
   `reserve()` a slot first; a cancelled `Mutex::lock` or `Semaphore::acquire`
   loses its queue position.
-- When a future must survive across `select!` iterations, spawn it and select
-  on its `JoinHandle`. Polling it by reference (`&mut fut`) risks futurelock:
-  while it holds or waits for a lock, permit, or channel slot, a branch handler
-  that awaits other work needing the same resource stalls both forever. Drain
-  `FuturesUnordered` without awaiting unrelated futures inside the loop, or use
-  `JoinSet`.
+- To resume the same future across iterations, pin it before the loop and
+  select on `&mut fut` until it completes. It can borrow local data. While
+  a branch handler awaits, the loop cannot poll that future. If the handler
+  waits for a permit the future must release, both stall. Futures in a
+  `FuturesUnordered` likewise advance only while the collection is polled.
+- When work must progress independently of the loop, spawn a supervised task
+  and select on `&mut handle` to keep its `JoinHandle` across iterations.
+  `tokio::spawn` requires both the future and its output to be `Send + 'static`.
+  Use a `JoinSet` to supervise a group of tasks.
 - Specify whether cancellation loses queued work, returns it, retries it, or
   completes it during draining.
 - Give timeout ownership to one layer. Avoid nested independent timeouts that
