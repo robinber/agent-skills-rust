@@ -92,6 +92,14 @@ Contents: 1. Ownership and supervision · 2. Locks and shared state ·
   that pool in shutdown and capacity accounting.
 - Remember that cancelling the async waiter may not cancel already-running
   blocking work; design ownership accordingly.
+- Insert cooperative yield points (`tokio::task::yield_now().await`) in bounded
+  in-memory loops that legitimately stay on an async executor so sibling tasks
+  and timers are not starved.
+- Keep hot-path `Future` state machines small: arguments and locals held across
+  `.await` (including temporaries with `Drop` created before `.await`) are
+  embedded in the `Future` type, inflating stack usage and `spawn` copy cost.
+  Drop or scope large buffers before `.await`, box cold state, and assert
+  `std::mem::size_of_val(&fut)` in tests when a hot future's size matters.
 
 ## 6. Deadline threads and callbacks
 

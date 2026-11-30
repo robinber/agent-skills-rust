@@ -58,6 +58,10 @@ platform and feature matrix in `references/workflow.md`.
 
 - Prefer small hand-calculated examples for parsing, plans, budgets, arithmetic,
   checksums, validation, and deterministic rendering.
+- Pair a pure domain core with small in-memory fakes (`ManualClock`, scripted
+  channels or transports, local loopback servers bound to port `0`,
+  `tempfile::TempDir`) rather than trait-mocking frameworks (`mockall`) that
+  couple assertions to call sequences instead of observable state and outputs.
 - Name fixtures after the contract and include invalid, boundary, and adversarial
   cases.
 - Keep large or machine-specific data outside source control unless the

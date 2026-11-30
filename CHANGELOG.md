@@ -9,6 +9,25 @@
 - Scope snapshot acceptance, constrain feature matrices to supported
   combinations, and preserve worker panic behavior when replacing Crossbeam.
 - Account for Windows path prefixes and roots when confining relative input.
+- Add ecosystem anti-drift replacements for unmaintained or RustSec-flagged
+  crates (`bincode`, `backoff`, `paste`, `instant`, `derivative`, `async-std`),
+  structural crate trade-offs (`ureq` vs `reqwest`, `toml_edit`, `jiff`,
+  `secrecy`, `winnow`, `bon`), and `bans.multiple-versions = "warn"` guidance
+  for `deny.toml`.
+- Add modern `build.rs` (`cargo::` 1.77+, `cargo::rustc-check-cfg` 1.80+) and
+  generated-code isolation guidance, plus `unexpected_cfgs` (`check-cfg`) and
+  `mismatched_lifetime_syntaxes` (1.89) toolchain floors.
+- Update starter lints to add `[workspace.lints.rustdoc]` denials, drop
+  `rust_2018_idioms` on edition 2024, and document release and macOS/large-workspace
+  `dev` Cargo profile tuning.
+- Add Serde wire-contract and boundary-validation rules (`#[serde(try_from)]`,
+  `#[serde(untagged)]` error erasure, `deny_unknown_fields` vs `flatten`),
+  pure-core / deterministic-fakes testing guidance, Rust 1.92–1.94 stdlib
+  additions (`RwLockWriteGuard::downgrade`, `array_windows`, `MaybeUninit`
+  slice methods, `{Vec,String}::into_raw_parts`, `cargo clean --workspace`),
+  and hot-path async/memory defaults (`Future` size, `yield_now`, `Box<str>`,
+  `clone_from`, opaque `struct Error` option).
+- Tighten procedural prose in `references/workflow.md`.
 
 ## 2.2.3 — 2026-11-29
 

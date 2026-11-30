@@ -5,7 +5,8 @@ the idioms coding agents most often get wrong; it does not restate the
 language.
 
 Contents: 1. Modern std over legacy crates · 2. Ownership in signatures ·
-3. Types and control flow · 4. Porting from other languages · 5. Performance
+3. Types, control flow, and pure core · 4. Porting from other languages ·
+5. Performance and memory
 
 ## 1. Modern std over legacy crates
 
@@ -31,8 +32,10 @@ not unrelated code.
 | `scopeguard::guard`, `defer!` (cleanup that always runs) | `std::mem::DropGuard` (`core::mem::DropGuard` in `no_std`) | 1.100 |
 | parsing or unwrapping inside an arm after a guard | `if let` guards (`Some(s) if let Ok(n) = s.parse() =>`) | 1.95 |
 | `retain` plus clones or index loops to remove and collect | `extract_if` | 1.87 (`Vec`, `LinkedList`), 1.88 (hash collections), 1.91 (B-tree collections) |
+| `windows(N)` with manual slice-to-array conversion or indexing | `<[T]>::array_windows::<N>()` | 1.94 |
 | `Atomic*::fetch_update` (deprecated in 1.99) | `try_update`, or `update` when the closure cannot fail | 1.95 |
 | `parking_lot::Mutex` chosen only for speed, not for fairness, timed or mapped guards, or the absence of poisoning | `std::sync::Mutex` (futex-based on Linux since 1.62 and on Windows since 1.78) | 1.62 |
+| `parking_lot::RwLock` chosen only for write-to-read lock downgrading | `std::sync::RwLock` with `RwLockWriteGuard::downgrade(guard)` | 1.92 |
 | `crossbeam-channel` with a single consumer and no `select!`, timer channels, or send timeouts | `std::sync::mpsc` | 1.67 |
 | `async-trait` with static dispatch only | native `async fn` in traits | 1.75 |
 | `F: Fn() -> Fut` bounds, unless the future must be `Send` (that needs unstable return type notation) | async closures and `AsyncFn*` bounds | 1.85 |
@@ -47,6 +50,10 @@ not unrelated code.
 | `cfg-if` | `cfg_select!` | 1.95 |
 | `assert!(matches!(..))` | `assert_matches!` (not in the prelude: `use std::assert_matches;`; the value must implement `Debug`) | 1.96 |
 | `structopt` | `clap` with derive | — |
+
+For retired or RustSec-flagged third-party crates (`bincode`, `backoff`,
+`paste`, `instant`, `derivative`, and others) and ecosystem trade-offs, see
+`references/dependencies-release.md`.
 
 Keep `async-trait` or boxed futures when the trait must be usable as
 `dyn Trait`. Native `async fn` in a public trait does not promise `Send`; see
@@ -80,7 +87,14 @@ to silence on any toolchain; remove it with the fix (1.100 removed the lint).
   unless the value is genuinely shared.
 - Use `Cow<'_, str>` when a function usually borrows but sometimes allocates.
 
-## 3. Types and control flow
+## 3. Types, control flow, and pure core
+
+- Keep state machines, planners, protocol framing, and policy rules in pure
+  functions or a core module/crate free of filesystem, network, ambient clock,
+  and async-runtime dependencies. Pass time, randomness, and external effects
+  as values or narrow domain ports (`Clock`, `impl Read`/`Write`), leaving
+  runtimes, sockets, and OS APIs in outer adapters so core invariants are
+  deterministically testable (`references/testing.md`).
 
 - Match exhaustively on enums you own and avoid `_ =>` arms, so a new variant
   fails to compile at every decision point. Reserve `_` for foreign
@@ -122,16 +136,25 @@ Translate the design, not the syntax:
 - Replace exceptions with `Result`, null with `Option`, and runtime type checks
   with enums.
 
-## 5. Performance
+## 5. Performance and memory
 
 - Write correct, clear code first; optimize only with a measurement in the
   release profile (a benchmark harness or a profiler).
 - Avoid accidental allocation on hot paths: `Vec::with_capacity` when the size
-  is known, reused buffers, `write!` into an existing `String` instead of
-  repeated `format!`.
+  is known, reused buffers, `clone_from(&source)` when overwriting an existing
+  owned `String` or `Vec` in loops, and `write!` into an existing `String`
+  instead of repeated `format!`.
+- Prefer `Box<str>` and `Box<[T]>` over `String` and `Vec<T>` when storing many
+  long-lived, immutable heap sequences where spare capacity is wasted.
+- For hot internal maps or sets whose keys are trusted (not attacker-controlled
+  against hash-DoS), a fast non-cryptographic hasher (`rustc-hash` or `ahash`)
+  can outperform the default SipHash.
 - Prefer static dispatch on hot paths; use `dyn Trait` where heterogeneity or
   code size matters more.
 - Add `#[inline]` only to small cross-crate functions with a measured benefit.
+- In allocation-heavy binary crates, benchmark an alternative global allocator
+  (`mimalloc` or `tikv-jemallocator`) on realistic workloads before adopting it;
+  libraries never declare `#[global_allocator]`.
 - Treat profile settings (`lto`, `codegen-units`, `panic = "abort"`) as
   deliberate repository choices; `panic = "abort"` changes cleanup guarantees
   (see `references/ownership-raii.md`).
