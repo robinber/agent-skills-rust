@@ -11,7 +11,8 @@ Contents: 1. Error design · 2. Never swallow failures · 3. Panic contract ·
   domain type when callers must distinguish domain failures. A boundary
   accepting errors from arbitrary implementations can erase the concrete
   type if callers only propagate or report it. Preserve the source chain.
-  Use `thiserror` when it fits the repository.
+  Use `thiserror` when it fits the repository (`thiserror` 2 targets
+  `core::error::Error` from Rust 1.81 and works in `no_std`).
 - Give an error type the traits its consumers need. `?` converts the error
   through a `From` impl of the function's error type. A custom type reaches
   `anyhow::Error` through a blanket impl that needs `std::error::Error` (and
@@ -54,7 +55,12 @@ Contents: 1. Error design · 2. Never swallow failures · 3. Panic contract ·
 - Mark public error enums `#[non_exhaustive]` when new failure modes are
   expected and the crate is published or reused. The attribute on the enum does
   not cover the fields of a struct-like variant; mark that variant too when it
-  may gain a field.
+  may gain a field. When a published library wants to hide internal
+  representation or upstream dependency errors completely while still letting
+  callers branch on recovery categories, expose an opaque `pub struct Error`
+  wrapping a private `ErrorKind` (and an optional `std::backtrace::Backtrace`,
+  which stays cheap unless `RUST_BACKTRACE` is enabled) with targeted
+  predicates and accessors such as `is_timeout()` or `path()`.
 - Map errors to actionable messages and stable exit codes at the CLI boundary
   (see `references/cli-systems.md`).
 

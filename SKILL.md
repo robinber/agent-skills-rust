@@ -35,7 +35,8 @@ apply even with approval.
 ## Change and review
 
 - Make the smallest coherent change. Trace the behavior through its callers.
-  Model invalid states at the boundary when doing so simplifies those callers.
+  Keep domain logic separate from I/O where practical and validate boundary
+  inputs—including deserialized data—into types that rule out invalid states.
 - Borrow values you only inspect. Give stored data an owner and clone for a
   real ownership need. Keep public APIs small. Return errors from reusable
   library logic so the application controls output and process exit.
@@ -46,8 +47,10 @@ apply even with approval.
 - When the request explicitly changes behavior, update the obsolete expectation
   and preserve assertions for unaffected cases. Never weaken tests to make a
   failure disappear. Ask when the intended behavior is ambiguous.
-- Check new dependency names, versions, features, and APIs against the actual
-  source being resolved. Keep features additive and honor the declared MSRV.
+- Check dependency names, resolved versions, features, RustSec status, and APIs
+  against the actual source rather than memory. Never add deprecated or
+  unmaintained crates silently. Keep features additive and honor the declared
+  MSRV.
 
 Get scoped approval before adding or widening `unsafe`, weakening a lint or
 supply-chain policy, raising or lowering the declared MSRV, breaking a published
@@ -66,19 +69,19 @@ references when the change crosses their respective boundaries.
 | Decision | Reference |
 |---|---|
 | Which checks establish completion for this change? | `references/workflow.md` |
-| Which test, feature row, filter, or oracle exercises the behavior? | `references/testing.md` |
+| Which test, fake, feature row, filter, or oracle exercises the behavior? | `references/testing.md` |
 | How should a Rust diff review prioritize and substantiate findings? | `references/review.md` |
-| How should new crate or workspace policy be set up? | `references/project-setup.md` |
-| Which lint, suppression, toolchain, or MSRV policy applies? | `references/lints.md` |
-| Which ownership signature, standard API, or porting idiom fits? | `references/idioms.md` |
-| Do public types, traits, feature flags, or caller guarantees change? | `references/api-design.md` |
+| How should new crate, workspace, profile, or CI policy be set up? | `references/project-setup.md` |
+| Which lint, check-cfg, suppression, toolchain, or MSRV policy applies? | `references/lints.md` |
+| Which ownership signature, standard API, pure-core boundary, or performance idiom fits? | `references/idioms.md` |
+| Do public types, traits, Serde contracts, feature flags, or caller guarantees change? | `references/api-design.md` |
 | How should errors, panics, and their causes reach callers? | `references/errors.md` |
 | Who owns a resource, and can cleanup, commit, or shutdown fail? | `references/ownership-raii.md` |
-| Are inputs, offsets, sizes, or conversions checked at the boundary? | `references/correctness-safety.md` |
+| Are inputs, deserialized values, offsets, sizes, or conversions checked at the boundary? | `references/correctness-safety.md` |
 | What makes this unsafe operation, safe abstraction, or FFI boundary sound? | `references/unsafe.md` |
-| Can cancellation, contention, backpressure, or a callback break an invariant? | `references/concurrency.md` |
+| Can cancellation, contention, future size, backpressure, or a callback break an invariant? | `references/concurrency.md` |
 | How do filesystem, CLI, stream, or child-process boundaries behave? | `references/cli-systems.md` |
-| Which dependency, advisory, or packaging checks apply? | `references/dependencies-release.md` |
+| Which crate choice, dependency, build script, advisory, or packaging check applies? | `references/dependencies-release.md` |
 | Which public documentation, examples, or doctests changed? | `references/docs.md` |
 | Does the change add conflicting logic, broad suppressions, or unrelated responsibilities? | `references/drift-control.md` |
 

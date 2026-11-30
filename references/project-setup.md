@@ -1,6 +1,6 @@
 # Project setup
 
-Contents: 1. Layout · 2. Toolchain and MSRV · 3. Starter lint policy ·
+Contents: 1. Layout · 2. Toolchain, MSRV, and profiles · 3. Starter lint policy ·
 4. Dependencies and supply chain · 5. CI baseline · 6. Library documentation
 
 Use this reference when creating a package, a workspace, or a new workspace
@@ -59,7 +59,7 @@ using `[lints] workspace = true` cannot override individual lints in its own
 manifest; put a stricter crate-local rule at the crate root instead (for
 example `#![forbid(unsafe_code)]`).
 
-## 2. Toolchain and MSRV
+## 2. Toolchain, MSRV, and profiles
 
 - Set `rust-version` deliberately and check it in CI: for an application, the
   stable release you develop against; for a published library, the oldest
@@ -79,12 +79,25 @@ components = ["rustfmt", "clippy"]
   edition 2015, and `style_edition` follows `edition`); run `cargo fmt`, not
   `rustfmt`. Avoid nightly-only options unless the nightly requirement is
   documented.
+- Choose Cargo profiles deliberately:
+  - In `[profile.release]` for binaries, `lto = "thin"` and `codegen-units = 1`
+    improve runtime and binary size at modest link cost; keep
+    `overflow-checks = true` where arithmetic safety outweighs the small check
+    overhead. Set `panic = "abort"` only when no worker or FFI boundary relies
+    on `catch_unwind` (see `references/unsafe.md`).
+  - On macOS or large workspaces where `target/` grows across `check`/`clippy`/
+    `test` fingerprints (macOS defaults to `split-debuginfo = "unpacked"`),
+    `[profile.dev]` can set `split-debuginfo = "packed"`,
+    `debug = "line-tables-only"` (preserving `file:line` backtraces), and
+    `[profile.dev.package."*"] debug = false`, with targeted
+    `[profile.dev.package.<dep>] opt-level = 3` for heavy test helpers such as
+    `insta` or `similar`.
 
 ## 3. Starter lint policy
 
 Rust lints stay at `warn` so local builds keep working while CI promotes
-warnings with `-D warnings`. Clippy lints only run under `cargo clippy`, so
-hard rules can be `deny`.
+warnings with `-D warnings`. Clippy and rustdoc lints run only under
+`cargo clippy` and `cargo doc`, so hard rules can be `deny`.
 
 ```toml
 [workspace.lints.rust]
@@ -93,7 +106,11 @@ missing_docs = "warn"
 missing_debug_implementations = "warn"
 unreachable_pub = "warn"
 unused_qualifications = "warn"
-rust_2018_idioms = { level = "warn", priority = -1 }
+
+[workspace.lints.rustdoc]
+bare_urls = "deny"
+broken_intra_doc_links = "deny"
+private_intra_doc_links = "deny"
 
 [workspace.lints.clippy]
 pedantic = { level = "warn", priority = -1 }
@@ -110,6 +127,18 @@ multiple_unsafe_ops_per_block = "deny"
 
 - Groups need a lower `priority` than individual lints so the individual
   levels win.
+- `[workspace.lints.rustdoc]` fails local `cargo doc --no-deps` runs on broken
+  or private intra-doc links and bare URLs even without
+  `RUSTDOCFLAGS="-D warnings"`.
+- `rust_2018_idioms` is omitted on edition 2024: its compatibility lints are
+  already hard errors, and Rust 1.89's warn-by-default
+  `mismatched_lifetime_syntaxes` catches hidden output lifetimes tied to
+  borrowed inputs without forcing `'_` noise on unambiguous parameters.
+- `unexpected_cfgs` warns by default since Rust 1.80 (`docsrs` is built in).
+  When a workspace uses custom `cfg` names (such as `fuzzing` or `loom`),
+  register them in `[workspace.lints.rust]` via
+  `unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fuzzing)', 'cfg(loom)'] }`
+  instead of allowing the lint.
 - `unsafe_code = "deny"` lets an approved module carry a scoped
   `#[expect(unsafe_code, reason = "...")]`; crates that never need `unsafe`
   add `#![forbid(unsafe_code)]` at the crate root.
@@ -156,9 +185,10 @@ allow-dbg-in-tests = true
   features when only a subset is needed.
 - For a new `deny.toml`, start from `cargo deny init`, then set the license
   allowlist, deny unknown registries and git sources, set
-  `advisories.unsound = "all"`, and add an empty `[bans.std-replacements]`
-  table (cargo-deny 0.20+), which fails the bans check on a direct dependency
-  that std replaces.
+  `advisories.unsound = "all"`, keep `bans.multiple-versions = "warn"` by
+  default (`references/dependencies-release.md`), and add an empty
+  `[bans.std-replacements]` table (cargo-deny 0.20+), which fails the bans
+  check on a direct dependency that std replaces.
 - Add a dependency cooldown to the repository's `.cargo/config.toml`
   (Cargo 1.100):
 

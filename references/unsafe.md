@@ -92,7 +92,14 @@ before preferring the unchecked call.
   `Box::from_non_null` when the MSRV is 1.99 or newer, over `Box::leak`, whose
   documentation calls rebuilding a `Box` from the leaked reference a grey area
   to avoid. The release proof still names who owns the allocation in between
-  and shows that the `Box` is rebuilt once.
+  and shows that the `Box` is rebuilt once. On MSRV 1.93 or newer, prefer
+  `Vec::into_raw_parts` and `String::into_raw_parts` over manual pointer
+  decomposition with `ManuallyDrop`.
+- For uninitialized buffers on MSRV 1.93 or newer, prefer
+  `<[MaybeUninit<T>]>::write_copy_of_slice` and `write_clone_of_slice` (which
+  return initialized `&mut [T]`) and `assume_init_ref`, `assume_init_mut`, and
+  `assume_init_drop` over manual pointer casts. Never call `mem::zeroed()` for
+  types where all-zero bits are not a valid value.
 - `unsafe impl Send` or `unsafe impl Sync` is new unsafe: it needs the
   approval rule in `SKILL.md` and a local proof. On a generic type, bound the
   parameter (`T: Send`, `T: Sync`) unless the proof says why it is not needed.

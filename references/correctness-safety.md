@@ -68,5 +68,9 @@ assumption.
   then let interior code rely on the established invariant.
 - Encode invariants in types where practical (non-empty, bounded, validated
   newtypes) instead of re-checking the same condition everywhere.
+- `#[derive(Deserialize)]` on a newtype or struct bypasses `try_new` and
+  `FromStr`, constructing raw fields directly. Route deserialization through
+  `#[serde(try_from = "RawRepr")]` (or a custom `Deserialize` impl) whenever
+  invalid values must be rejected at the boundary.
 - When an invariant spans multiple fields, keep mutation behind methods that
   re-establish it; do not expose fields that can break it.

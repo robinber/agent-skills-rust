@@ -34,8 +34,11 @@ A starter table for new projects is in `references/project-setup.md`.
 
 | Construct | Floor | Fallback on an older MSRV |
 |---|---|---|
-| `#[expect(...)]`, lint `reason = "..."` | Rust 1.81 | `#[allow(...)]` with an adjacent comment |
 | Manifest `[lints]` and `[workspace.lints]` | Cargo 1.74 | Crate-root `#![warn(...)]` / `#![deny(...)]` or lint flags in the verification command |
+| `cargo::` build-script directives | Cargo 1.77 | Legacy `cargo:` single-colon directives |
+| `unexpected_cfgs`, manifest `check-cfg`, and `cargo::rustc-check-cfg` | Rust / Cargo 1.80 | Omit `check-cfg`; older compilers warn on unknown lint |
+| `#[expect(...)]`, lint `reason = "..."` | Rust 1.81 | `#[allow(...)]` with an adjacent comment |
+| `mismatched_lifetime_syntaxes` (warn-by-default) | Rust 1.89 | Targeted `elided_lifetimes_in_paths` when older MSRV rows must catch hidden output lifetimes |
 | TOML 1.1 manifest syntax (newlines or trailing commas in inline tables) | Cargo 1.94 | Single-line inline tables |
 | Member `{ workspace = true, default-features = false }` | Cargo 1.99, edition 2024 member | `default-features = false` in `[workspace.dependencies]` |
 | `raw_borrows_via_references` lint | Rust 1.99 | Omit; older compilers report an unknown lint |
@@ -50,8 +53,9 @@ Tighten in phases, enforcing in runtime code first and widening to tests once
 the runtime surface is clean:
 
 1. Core rustc and rustdoc lints: `unsafe_code` when desired,
-   `rust_2018_idioms`, `unused_qualifications`, `unreachable_pub`, intra-doc
-   link lints.
+   `unreachable_pub`, `unused_qualifications`, `unexpected_cfgs` (`check-cfg`
+   registration), and `[lints.rustdoc]` denials (`broken_intra_doc_links`,
+   `private_intra_doc_links`, `bare_urls`).
 2. Clippy denials that mechanize hard rules: `dbg_macro`, `todo`,
    `unimplemented`, `unwrap_used`, `expect_used`, `panic`,
    `allow_attributes_without_reason`; with `unsafe` in scope,

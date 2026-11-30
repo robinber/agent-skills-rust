@@ -40,16 +40,12 @@ Use `--all-targets` for Clippy when tests, examples, or benches changed. Add
 resolution. Test commands are in `references/testing.md`.
 
 On Cargo 1.97 or newer, `CARGO_BUILD_WARNINGS=deny` denies rustc, Clippy, and
-rustdoc warnings in one setting; older Cargo ignores it, so MSRV rows keep
-`-D warnings`. From Cargo 1.100 it is also the only setting that fails on
-Cargo's own lints left at `warn` (`cargo::unused_dependencies`,
-`cargo::missing_lints_inheritance`, and the rest); one set to `deny` in
-`[lints.cargo]` fails the build without it. `-D warnings` and `RUSTDOCFLAGS`
-never reach them, so a green `cargo clippy -- -D warnings` proves nothing
-about them. Read Cargo's lint warnings on the rows you run; one
-your change introduces is a finding to fix. `unused_dependencies` checks only
-the selected packages, never `[dev-dependencies]`, and stays silent for
-`[dependencies]` under a narrowed target selection such as `--bin <name>`.
+rustdoc warnings in one setting; older Cargo ignores it, so keep `-D warnings`
+on MSRV rows. From Cargo 1.100 it also fails on Cargo's own `cargo::*` lints
+left at `warn`, which `-D warnings` never reaches (scope and blind spots are in
+`references/lints.md` and `references/dependencies-release.md`). When a clean
+rebuild of local packages is needed without wiping cached dependencies, use
+`cargo clean --workspace` (Cargo 1.93+).
 
 Make mass or mechanical rewrites with syntax-aware tools (`cargo fix`,
 `cargo clippy --fix -p <package>`, rust-analyzer renames), then audit the
@@ -105,7 +101,7 @@ Run, or explicitly report as uncovered, every row the change can affect:
 | Mutually exclusive features | One valid invocation per supported combination; never force `--all-features` |
 | Optional runtime or backend | Each changed backend row and the shared default row |
 | Proc macro | Host compilation plus a consumer or expansion test |
-| Build script | Host execution, emitted configuration, environment inputs, `rerun-if-*` behavior |
+| Build script | Host execution, `cargo::` directives (1.77+) and `cargo::rustc-check-cfg` (1.80+), emitted code, environment inputs, `rerun-if-*` behavior (`references/dependencies-release.md`) |
 | Platform FFI | Supported target build plus boundary tests, or a documented unavailable target |
 | Shared workspace policy | Every inheriting member or the canonical workspace gate |
 
@@ -118,53 +114,45 @@ cargo hack check -p <package> --feature-powerset --depth 2 --no-dev-deps
 cargo hack check -p <package> --rust-version
 ```
 
-`--each-feature` can also schedule an all-features run. For exclusive
-backends, use the explicit CI rows or encode the constraint, for example
-`--feature-powerset --mutually-exclusive-features a,b --exclude-all-features`.
-Add `--at-least-one-of a,b` if the crate requires one of them. A depth limit
-alone does not exclude an invalid pair. `--rust-version` selects the package
-MSRV. Use `--no-dev-deps` in an isolated checkout when other work might use
-the same manifests: cargo-hack temporarily edits them.
+For mutually exclusive backends, run the explicit CI rows or pass
+`--feature-powerset --mutually-exclusive-features a,b --exclude-all-features`
+(plus `--at-least-one-of a,b` when one is required); `--each-feature` and
+`--depth` alone do not exclude invalid pairs. `--rust-version` targets the
+package MSRV. Run `--no-dev-deps` only in an isolated checkout because
+`cargo-hack` temporarily edits manifests.
 
 Cross-compilation proves compilation, not runtime behavior on the target.
 
 ## 6. Required gates and failures
 
-A gate is required when the repository or the user requires it, when the
-requested verification or release verdict depends on it, or when it is the
-only check that exercises an affected supported configuration.
+A gate is required when the user, the repository, or the requested verdict
+requires it, or when it is the only check covering an affected configuration.
+When a check is unavailable, record the diagnostic, run the closest fallback,
+and name what remains unverified: a missing optional tool unrelated to the
+change still allows `COMPLETE`; a relevant gap or pending CI allows at most
+`COMPLETE WITH GAPS`; a missing outcome-critical proof is `BLOCKED`.
 
-If a check is unavailable, record the command and diagnostic, run a relevant
-fallback, and identify what remains unverified. A missing optional tool whose
-coverage the task does not need permits `COMPLETE`. A relevant gap or a
-required check pending in CI permits at most `COMPLETE WITH GAPS`. Use
-`BLOCKED` when the requested outcome depends on the missing evidence.
-
-Classify an observed failure before assigning a state. Calling it pre-existing
-requires the same failure from the same check on the base tree or from
-authoritative CI for that commit. Shared code, public APIs, feature rows, and
-dependencies determine whether the failure involves the change.
+Classify failures before assigning a state. Calling one pre-existing requires
+matching evidence from the base tree or authoritative base CI.
 
 | Failure | Effect on a required gate |
 |---|---|
 | Introduced by the change | `BLOCKED`. Fix it and rerun the gate. |
-| Pre-existing and affected | `BLOCKED`. If the change did not worsen the failure, report any narrower result that independent evidence supports. |
-| Pre-existing and unrelated | `COMPLETE WITH GAPS` if independent evidence exercises the change. Use `BLOCKED` when the requested outcome or a mandatory pre-commit gate requires a pass. Leave unrelated repairs out of scope. |
-| Indeterminate | Obtain a baseline or narrower evidence. Until the cause is established, the failing gate is `BLOCKED`. |
+| Pre-existing and affected | `BLOCKED`. If not worsened, report any narrower claim independent evidence supports. |
+| Pre-existing and unrelated | `COMPLETE WITH GAPS` when independent evidence covers the change, or `BLOCKED` if the contract requires a green pre-commit gate. Leave unrelated fixes out of scope. |
+| Indeterminate | Obtain a baseline or narrower proof; until established, `BLOCKED`. |
 
-When the user limits execution, deliver the requested static review or
-uncommitted diff. If they explicitly requested a commit with skipped checks,
-name those checks in the commit message and honor mandatory pre-commit gates.
-Rerun applicable gates on the integrated tree after a rebase, merge, or
-cherry-pick that brings in other work.
+When execution is restricted, deliver the static review or uncommitted diff.
+If the user explicitly requests a commit with skipped checks, name them in the
+commit message while honoring mandatory pre-commit gates. Rerun applicable
+gates after any rebase, merge, or cherry-pick that integrates other work.
 
 ## 7. Scope escalation
 
-Escalate only as far as evidence requires: focused test, then the affected
-package and feature row, then direct dependents or adjacent target rows, then
-the workspace or release matrix. Widen immediately when repository policy
-mandates a broader gate, a public contract crosses packages, shared build
-policy changes, or narrow checks cannot exercise the claimed behavior.
+Start narrow and widen only as evidence requires: focused test → affected
+package and feature row → direct dependents or adjacent targets → workspace or
+release matrix. Widen immediately when policy mandates a broader gate or when
+public contracts, shared build policy, or cross-package behavior change.
 
 ## 8. Final diff audit
 

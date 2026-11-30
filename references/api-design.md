@@ -1,7 +1,7 @@
 # API design
 
-Contents: 1. Shape · 2. Cargo features · 3. Async traits and auto traits ·
-4. Semver and compatibility
+Contents: 1. Shape · 2. Cargo features · 3. Serde and wire contracts ·
+4. Async traits and auto traits · 5. Semver and compatibility
 
 Follow the
 [Rust API Guidelines checklist](https://rust-lang.github.io/api-guidelines/checklist.html);
@@ -63,9 +63,30 @@ the rules below are the ones most often missed.
 - Share fixtures between integration tests under `tests/common/`. If tests
   need hooks inside the library, consider a non-default `test-util` feature
   and account for the public API it exposes.
-- Feature names and defaults are public API; see section 4.
+- Feature names and defaults are public API; see section 5.
 
-## 3. Async traits and auto traits
+## 3. Serde and wire contracts
+
+- In library crates whose purpose is not serialization, gate `serde` behind an
+  optional `serde` feature (`dep:serde`, `serde/derive`) rather than making it
+  a hard dependency.
+- Treat serialized field and variant names (`rename_all`, `rename`), enum
+  tagging (`tag`, `content`), and `#[serde(default)]` behavior as part of the
+  compatibility contract.
+- Avoid `#[serde(untagged)]` on non-trivial or user-facing inputs: Serde
+  buffers the intermediate value and tries variants in declaration order,
+  erasing the specific field error when every variant fails. Prefer an explicit
+  tag or a custom visitor that dispatches on the input value kind.
+- Never combine `#[serde(deny_unknown_fields)]` with `#[serde(flatten)]`
+  (Serde does not support unknown-field rejection across flattened maps). Choose
+  strictness deliberately: `deny_unknown_fields` on operator-authored config
+  structs so typos fail loudly, and `#[serde(default)]` without
+  `deny_unknown_fields` on external wire responses that may grow fields.
+- Route invariant-bearing types through `#[serde(try_from = "...")]` (or a
+  custom `Deserialize` impl) so deserialization cannot bypass validation; see
+  `references/correctness-safety.md`.
+
+## 4. Async traits and auto traits
 
 A bare `async fn` in a public trait does not let callers require a `Send`
 future, and rustc warns about it (`async_fn_in_trait`). Choose deliberately:
@@ -96,7 +117,7 @@ fn fetch_future_is_send() {
 }
 ```
 
-## 4. Semver and compatibility
+## 5. Semver and compatibility
 
 Review compatibility for published libraries and reused workspace crates. For
 internal binaries, review caller impact without semver tooling. Check for:

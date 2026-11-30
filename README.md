@@ -6,9 +6,9 @@ A change behind a Cargo feature can go untested even when `cargo test` passes. T
 
 ## What the skill covers
 
-- **Rust versions and dependencies.** Before using a new API, check the crate's minimum supported Rust version (MSRV) in `Cargo.toml`. Before adding a dependency, check whether the standard library already does the job on that compiler. [Dependencies](references/dependencies-release.md)
+- **Rust versions, dependencies, and build scripts.** Before using a new API, check the crate's minimum supported Rust version (MSRV) in `Cargo.toml`. Before adding a dependency, check std first, avoid retired or RustSec-flagged crates, and use `cargo::` / `check-cfg` directives in `build.rs`. [Dependencies](references/dependencies-release.md)
 - **Lint exceptions.** Scope a Clippy suppression to the item that needs it and explain why. On Rust 1.81 or later, `#[expect]` can flag the exception for removal when the warning disappears. [Lints](references/lints.md)
-- **Public APIs and errors.** Give callers distinct error variants when they need to recover in different ways. Keep Cargo features additive so enabling one in a downstream crate preserves the API other callers use. [Errors](references/errors.md) · [API design](references/api-design.md)
+- **Public APIs, Serde, and errors.** Give callers distinct error variants or an opaque error struct when they need to recover in different ways. Keep Cargo features additive and validate deserialized types at the boundary. [Errors](references/errors.md) · [API design](references/api-design.md)
 - **Ownership and cleanup.** A guard can release a lock in `Drop`. A file writer whose final flush can fail needs an explicit operation that returns the error to its caller. [Resource lifetimes and RAII](references/ownership-raii.md)
 - **Async work and cancellation.** Give spawned tasks an owner. If a future updates shared state before an `.await`, work out what the next caller will see if that future is cancelled there. [Concurrency](references/concurrency.md)
 - **Input and `unsafe` code.** Check arithmetic on sizes supplied by callers before allocating. When a block dereferences a raw pointer, explain what keeps it valid and aligned at that point. [Input safety](references/correctness-safety.md) · [Unsafe Rust](references/unsafe.md)
