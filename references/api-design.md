@@ -16,6 +16,11 @@ the rules below are the ones most often missed.
   no `pub use` alias behind; in a published or reused crate, keep a
   `#[deprecated]` re-export at the old path, because removing it is a breaking
   change.
+- In an exported `macro_rules!` body, use `$crate::` for paths to items in the
+  defining crate (for example, `$crate::helper()`). The path must be visible
+  from the invocation site. Test the macro in a consumer crate that renames the
+  dependency and defines its own `helper()` with a different return value.
+  Assert that the macro returns the defining crate's value.
 - Encode meaning in types: newtypes for distinct quantities and identifiers,
   enums for policy choices instead of `bool` parameters whose meaning is
   invisible at the call site. Private helpers may take a `bool` or a primitive
