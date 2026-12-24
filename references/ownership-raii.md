@@ -81,8 +81,11 @@ fn append_ports(ports: &mut Vec<u16>, fields: &[&str]) -> Result<(), ParseIntErr
   even with `panic = "abort"`. An unwinding panic drops the guard as it
   unwinds past it. An aborting panic skips stack unwinding, and
   `mem::forget(guard)` skips this guard's destructor.
-- Bind the guard to a named variable. `DropGuard::new` is `#[must_use]`, but
-  `let _ = DropGuard::new(..)` satisfies that and runs the cleanup immediately.
+- Bind the guard to a named variable. `let _ = DropGuard::new(..)` runs the
+  cleanup immediately. From Rust 1.101 the deny-by-default
+  `let_underscore_drop_guard` lint rejects it; Rust 1.100 accepts it without a
+  warning, because it satisfies `#[must_use]`. Call `drop(guard)` to clean up
+  early on purpose.
 - Cancel with `DropGuard::dismiss(guard)`, an associated function that returns
   the value and drops the closure without running it. Never cancel with
   `mem::forget`, which leaks the value and everything the closure captured.
