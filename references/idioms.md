@@ -27,7 +27,7 @@ not unrelated code.
 | `memoffset` | `std::mem::offset_of!` | 1.77 |
 | `home`, `dirs::home_dir` for the home directory only | `std::env::home_dir` | 1.87 |
 | `as_any()` / `as_super()` helper methods | trait upcasting (`&dyn Sub` to `&dyn Super`) | 1.86 |
-| `unwrap()` on `Result<T, Infallible>` | `let Ok(v) = result;` | 1.82 |
+| `unwrap()` on `Result<T, Infallible>` | `let Ok(v) = result;`, or `result.into_ok()` inside an expression | 1.82 (`let`), 1.101 (`into_ok`) |
 | `std::convert::Infallible` or an empty enum as the "cannot happen" type in new code | the never type `!`, including `Result<T, !>` (`Infallible` is its alias) | 1.100 |
 | `scopeguard::guard`, `defer!` (cleanup that always runs) | `std::mem::DropGuard` (`core::mem::DropGuard` in `no_std`) | 1.100 |
 | parsing or unwrapping inside an arm after a guard | `if let` guards (`Some(s) if let Ok(n) = s.parse() =>`) | 1.95 |
@@ -152,6 +152,17 @@ Translate the design, not the syntax:
 - Prefer static dispatch on hot paths; use `dyn Trait` where heterogeneity or
   code size matters more.
 - Add `#[inline]` only to small cross-crate functions with a measured benefit.
+- Treat `#[optimize(..)]` (1.101) as a per-function hint, after the profile
+  settings and only with a measurement:
+  - `#[optimize(size)]` fits a large, rarely called function in a binary whose
+    size matters. It can disable vectorization, so keep it off hot loops.
+  - `#[optimize(speed)]` changes nothing at `opt-level` 2 or 3, and may not
+    restore vectorization in an `s` or `z` build. There, raise the level of the
+    hot package with `[profile.release.package.<name>] opt-level = 3`.
+  - `#[optimize(none)]` is not an optimization barrier. Use
+    `std::hint::black_box` in benchmarks.
+  - Below MSRV 1.101 the attribute is a compile error, which
+    `incompatible_msrv` does not report.
 - In allocation-heavy binary crates, benchmark an alternative global allocator
   (`mimalloc` or `tikv-jemallocator`) on realistic workloads before adopting it;
   libraries never declare `#[global_allocator]`.
