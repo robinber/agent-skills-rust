@@ -29,11 +29,12 @@
 - Tighten procedural prose in `references/workflow.md`.
 - Add Rust 1.101 guidance. `idioms.md` says when `#[optimize(size)]` helps, why
   `#[optimize(speed)]` does not replace `opt-level`, and that
-  `incompatible_msrv` misses the attribute. `idioms.md` and `errors.md` add
-  `Result::into_ok`. `ownership-raii.md` records that
+  `incompatible_msrv` misses the attribute. `ownership-raii.md` records that
   `let _ = DropGuard::new(..)` no longer compiles by default
-  (`let_underscore_drop_guard`). Checked against the 1.101.0 release notes and
-  the Reference, and compiled on Rust 1.100.1 and 1.101.0-beta.7.
+  (`let_underscore_drop_guard`). `Result::into_ok` is left out: its
+  stabilization was reverted just before the release. Checked against the
+  1.101.0 release notes and the Reference, and compiled on Rust 1.100.1 and
+  1.101.0.
 - Assume Rust and Cargo 1.99. Remove the fallbacks for older toolchains, the
   toolchain-floor table of `lints.md`, and the version labels up to 1.99, and
   keep a version only on features from 1.100 or later. `SKILL.md` says to check
