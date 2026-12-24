@@ -15,8 +15,7 @@
   `secrecy`, `winnow`, `bon`), and `bans.multiple-versions = "warn"` guidance
   for `deny.toml`.
 - Add modern `build.rs` (`cargo::` 1.77+, `cargo::rustc-check-cfg` 1.80+) and
-  generated-code isolation guidance, plus `unexpected_cfgs` (`check-cfg`) and
-  `mismatched_lifetime_syntaxes` (1.89) toolchain floors.
+  generated-code isolation guidance.
 - Update starter lints to add `[workspace.lints.rustdoc]` denials, drop
   `rust_2018_idioms` on edition 2024, and document release and macOS/large-workspace
   `dev` Cargo profile tuning.
@@ -35,6 +34,14 @@
   `let _ = DropGuard::new(..)` no longer compiles by default
   (`let_underscore_drop_guard`). Checked against the 1.101.0 release notes and
   the Reference, and compiled on Rust 1.100.1 and 1.101.0-beta.7.
+- Assume Rust and Cargo 1.99. Remove the fallbacks for older toolchains, the
+  toolchain-floor table of `lints.md`, and the version labels up to 1.99, and
+  keep a version only on features from 1.100 or later. `SKILL.md` says to check
+  each API against the declared MSRV when it is older. Every standard library
+  item that loses its label was compiled and run on Rust 1.99.1.
+- State the scope of `CARGO_BUILD_WARNINGS=deny` in `lints.md` only, the limits
+  of a dependency cooldown in `project-setup.md` only, and the constraints on
+  `Drop`, `mem::forget`, and `AsyncDrop` once in `ownership-raii.md`.
 
 ## 2.2.3 — 2026-11-29
 

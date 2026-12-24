@@ -101,7 +101,7 @@ future, and rustc warns about it (`async_fn_in_trait`). Choose deliberately:
 | Multi-threaded executors | methods returning `impl Future<Output = T> + Send` |
 | Single-threaded or embedded executors | `!Send` futures, with the executor assumption documented |
 | Both | a `Send` variant generated with `trait_variant::make` |
-| Dynamic dispatch | a dyn-compatible (formerly "object-safe") design with boxed futures |
+| Dynamic dispatch | a dyn-compatible design with boxed futures |
 
 `Send`, `Sync`, and `Unpin` are public contracts. An `Rc` or a non-`Send` guard
 held across `.await` silently makes a future `!Send`, and only downstream code

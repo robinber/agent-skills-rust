@@ -41,15 +41,15 @@ its own approval. Approval never waives the rules below.
    unavoidable (`no_std`, interrupt, or C-ABI globals), never take a reference
    to it: go through `&raw const` or `&raw mut`.
 7. Never round-trip pointers through integers with `as`. Manipulate pointer
-   bits with `addr`, `with_addr`, and `map_addr` (1.84); use
+   bits with `addr`, `with_addr`, and `map_addr`; use
    `expose_provenance` and `with_exposed_provenance` only for FFI or MMIO
    addresses.
 8. Do not dilute a repository-wide `unsafe_code = "deny"` with local
    workarounds; encode an approved deviation at the smallest scope and in the
    documented repository contract.
 9. Where `unsafe` is allowed, enable `clippy::undocumented_unsafe_blocks`,
-   `clippy::multiple_unsafe_ops_per_block`, and, with a 1.99+ toolchain floor,
-   the rustc lint `raw_borrows_via_references`.
+   `clippy::multiple_unsafe_ops_per_block`, and the rustc lint
+   `raw_borrows_via_references`.
 
 ```rust
 pub fn ascii_prefix(bytes: &[u8]) -> &str {
@@ -70,8 +70,7 @@ before preferring the unchecked call.
   (`unsafe_op_in_unsafe_fn` warns by default); prove each one locally.
 - Extern blocks are written `unsafe extern`.
 - `no_mangle`, `export_name`, and `link_section` are written
-  `#[unsafe(...)]` and need a justification. Both forms work from Rust 1.82 in
-  every edition.
+  `#[unsafe(...)]` and need a justification.
 
 ## 4. Soundness
 
@@ -89,16 +88,15 @@ before preferring the unchecked call.
   deallocation need an exactly-once release proof (see
   `references/ownership-raii.md`). To hand a `Box` over and take it back,
   prefer `Box::into_raw` and `Box::from_raw`, or `Box::into_non_null` and
-  `Box::from_non_null` when the MSRV is 1.99 or newer, over `Box::leak`, whose
-  documentation calls rebuilding a `Box` from the leaked reference a grey area
-  to avoid. The release proof still names who owns the allocation in between
-  and shows that the `Box` is rebuilt once. On MSRV 1.93 or newer, prefer
-  `Vec::into_raw_parts` and `String::into_raw_parts` over manual pointer
-  decomposition with `ManuallyDrop`.
-- For uninitialized buffers on MSRV 1.93 or newer, prefer
-  `<[MaybeUninit<T>]>::write_copy_of_slice` and `write_clone_of_slice` (which
-  return initialized `&mut [T]`) and `assume_init_ref`, `assume_init_mut`, and
-  `assume_init_drop` over manual pointer casts. Never call `mem::zeroed()` for
+  `Box::from_non_null`, over `Box::leak`, whose documentation calls rebuilding
+  a `Box` from the leaked reference a grey area to avoid. The release proof
+  still names who owns the allocation in between and shows that the `Box` is
+  rebuilt once. Prefer `Vec::into_raw_parts` and `String::into_raw_parts` over
+  manual pointer decomposition with `ManuallyDrop`.
+- For uninitialized buffers, prefer `<[MaybeUninit<T>]>::write_copy_of_slice`
+  and `write_clone_of_slice` (which return initialized `&mut [T]`) and
+  `assume_init_ref`, `assume_init_mut`, and `assume_init_drop` over manual
+  pointer casts. Never call `mem::zeroed()` for
   types where all-zero bits are not a valid value.
 - `unsafe impl Send` or `unsafe impl Sync` is new unsafe: it needs the
   approval rule in `SKILL.md` and a local proof. On a generic type, bound the
@@ -125,7 +123,7 @@ For every foreign boundary, record and verify:
 - **Callbacks**: document threading, reentrancy, and context-pointer lifetime.
   Check out-of-band arguments (null, sentinel event types) before dereferencing
   anything.
-- **Unwinding**: since Rust 1.81 a Rust panic escaping an `extern "C"`
+- **Unwinding**: a Rust panic escaping an `extern "C"`
   function aborts the process. If the caller must survive, return errors for
   expected failures. With `panic = "unwind"`, catch unwinding Rust panics
   with `catch_unwind` inside each foreign entry point (including Objective-C

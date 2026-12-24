@@ -16,40 +16,40 @@ too-new library items, but not syntax, trait bounds, or test code; only a
 build on the MSRV toolchain proves compatibility. Modernize code you touch,
 not unrelated code.
 
-| Instead of | Prefer | Since |
-|---|---|---|
-| `lazy_static!`, `once_cell::sync::Lazy` (with std; `no_std` keeps `once_cell`) | `std::sync::LazyLock` | 1.80 |
-| `once_cell::sync::OnceCell` with infallible init (`get_or_try_init` is unstable) | `std::sync::OnceLock` | 1.70 |
-| `once_cell::unsync::Lazy` | `std::cell::LazyCell` | 1.80 |
-| `atty` | `std::io::IsTerminal` | 1.70 |
-| `crossbeam::scope` | `std::thread::scope` when an automatically joined child's panic may propagate to the parent. If the caller handles the error returned by Crossbeam, join explicitly and preserve that contract. | 1.63 |
-| `num_cpus::get` when sizing a worker pool | `std::thread::available_parallelism()` returns a fallible estimate. Preserve the caller's error or fallback policy. | 1.59 |
-| `memoffset` | `std::mem::offset_of!` | 1.77 |
-| `home`, `dirs::home_dir` for the home directory only | `std::env::home_dir` | 1.87 |
-| `as_any()` / `as_super()` helper methods | trait upcasting (`&dyn Sub` to `&dyn Super`) | 1.86 |
-| `unwrap()` on `Result<T, Infallible>` | `let Ok(v) = result;`, or `result.into_ok()` inside an expression | 1.82 (`let`), 1.101 (`into_ok`) |
-| `std::convert::Infallible` or an empty enum as the "cannot happen" type in new code | the never type `!`, including `Result<T, !>` (`Infallible` is its alias) | 1.100 |
-| `scopeguard::guard`, `defer!` (cleanup that always runs) | `std::mem::DropGuard` (`core::mem::DropGuard` in `no_std`) | 1.100 |
-| parsing or unwrapping inside an arm after a guard | `if let` guards (`Some(s) if let Ok(n) = s.parse() =>`) | 1.95 |
-| `retain` plus clones or index loops to remove and collect | `extract_if` | 1.87 (`Vec`, `LinkedList`), 1.88 (hash collections), 1.91 (B-tree collections) |
-| `windows(N)` with manual slice-to-array conversion or indexing | `<[T]>::array_windows::<N>()` | 1.94 |
-| `Atomic*::fetch_update` (deprecated in 1.99) | `try_update`, or `update` when the closure cannot fail | 1.95 |
-| `parking_lot::Mutex` chosen only for speed, not for fairness, timed or mapped guards, or the absence of poisoning | `std::sync::Mutex` (futex-based on Linux since 1.62 and on Windows since 1.78) | 1.62 |
-| `parking_lot::RwLock` chosen only for write-to-read lock downgrading | `std::sync::RwLock` with `RwLockWriteGuard::downgrade(guard)` | 1.92 |
-| `crossbeam-channel` with a single consumer and no `select!`, timer channels, or send timeouts | `std::sync::mpsc` | 1.67 |
-| `async-trait` with static dispatch only | native `async fn` in traits | 1.75 |
-| `F: Fn() -> Fut` bounds, unless the future must be `Send` (that needs unstable return type notation) | async closures and `AsyncFn*` bounds | 1.85 |
-| `ptr::addr_of!` | `&raw const`, `&raw mut` | 1.82 |
-| the `Captures` lifetime trick | `use<..>` precise capturing | 1.82 |
-| `match` that only binds or returns early | `let ... else` | 1.65 |
-| nested `if let` | let chains (edition 2024) | 1.88 |
-| `#[allow(lint)]` plus a comment | `#[expect(lint, reason = "...")]` | 1.81 |
-| `std::error::Error` in `no_std` code | `core::error::Error` | 1.81 |
-| `os_pipe` | `std::io::pipe` | 1.87 |
-| `fs2` / `fs4` file locks | `File::lock`, `File::try_lock` | 1.89 |
-| `cfg-if` | `cfg_select!` | 1.95 |
-| `assert!(matches!(..))` | `assert_matches!` (not in the prelude: `use std::assert_matches;`; the value must implement `Debug`) | 1.96 |
-| `structopt` | `clap` with derive | — |
+| Instead of | Prefer |
+|---|---|
+| `lazy_static!`, `once_cell::sync::Lazy` (with std; `no_std` keeps `once_cell`) | `std::sync::LazyLock` |
+| `once_cell::sync::OnceCell` with infallible init (`get_or_try_init` is unstable) | `std::sync::OnceLock` |
+| `once_cell::unsync::Lazy` | `std::cell::LazyCell` |
+| `atty` | `std::io::IsTerminal` |
+| `crossbeam::scope` | `std::thread::scope` when an automatically joined child's panic may propagate to the parent. If the caller handles the error returned by Crossbeam, join explicitly and preserve that contract. |
+| `num_cpus::get` when sizing a worker pool | `std::thread::available_parallelism()` returns a fallible estimate. Preserve the caller's error or fallback policy. |
+| `memoffset` | `std::mem::offset_of!` |
+| `home`, `dirs::home_dir` for the home directory only | `std::env::home_dir` |
+| `as_any()` / `as_super()` helper methods | trait upcasting (`&dyn Sub` to `&dyn Super`) |
+| `unwrap()` on `Result<T, Infallible>` | `let Ok(v) = result;`, or `result.into_ok()` (1.101) inside an expression |
+| `std::convert::Infallible` or an empty enum as the "cannot happen" type in new code | the never type `!`, including `Result<T, !>` (1.100, where `Infallible` is its alias) |
+| `scopeguard::guard`, `defer!` (cleanup that always runs) | `std::mem::DropGuard` (1.100; `core::mem::DropGuard` in `no_std`) |
+| parsing or unwrapping inside an arm after a guard | `if let` guards (`Some(s) if let Ok(n) = s.parse() =>`) |
+| `retain` plus clones or index loops to remove and collect | `extract_if` |
+| `windows(N)` with manual slice-to-array conversion or indexing | `<[T]>::array_windows::<N>()` |
+| `Atomic*::fetch_update` (deprecated) | `try_update`, or `update` when the closure cannot fail |
+| `parking_lot::Mutex` chosen only for speed, not for fairness, timed or mapped guards, or the absence of poisoning | `std::sync::Mutex` (futex-based on Linux and Windows) |
+| `parking_lot::RwLock` chosen only for write-to-read lock downgrading | `std::sync::RwLock` with `RwLockWriteGuard::downgrade(guard)` |
+| `crossbeam-channel` with a single consumer and no `select!`, timer channels, or send timeouts | `std::sync::mpsc` |
+| `async-trait` with static dispatch only | native `async fn` in traits |
+| `F: Fn() -> Fut` bounds, unless the future must be `Send` (that needs unstable return type notation) | async closures and `AsyncFn*` bounds |
+| `ptr::addr_of!` | `&raw const`, `&raw mut` |
+| the `Captures` lifetime trick | `use<..>` precise capturing |
+| `match` that only binds or returns early | `let ... else` |
+| nested `if let` | let chains (edition 2024) |
+| `#[allow(lint)]` plus a comment | `#[expect(lint, reason = "...")]` |
+| `std::error::Error` in `no_std` code | `core::error::Error` |
+| `os_pipe` | `std::io::pipe` |
+| `fs2` / `fs4` file locks | `File::lock`, `File::try_lock` |
+| `cfg-if` | `cfg_select!` |
+| `assert!(matches!(..))` | `assert_matches!` (not in the prelude: `use std::assert_matches;`; the value must implement `Debug`) |
+| `structopt` | `clap` with derive |
 
 For retired or RustSec-flagged third-party crates (`bincode`, `backoff`,
 `paste`, `instant`, `derivative`, and others) and ecosystem trade-offs, see
@@ -64,13 +64,9 @@ Keep `async-trait` or boxed futures when the trait must be usable as
 contract is in `references/ownership-raii.md`.
 
 From Rust 1.100, an unconstrained diverging expression falls back to `!` in
-every edition, not only 2024. This follows the compiler, not `rust-version`:
-edition 2021 or older code that relied on the old `()` fallback, typically
-`f()?;` where `f` is generic over its return type, fails on a 1.100 toolchain
-with a `!: Trait` error. Name the type (`f::<()>()?;`), which compiles on every
-toolchain. Do not pin an older compiler to avoid the error. Once the type is
-named, an `#[allow(dependency_on_unit_never_type_fallback)]` has nothing left
-to silence on any toolchain; remove it with the fix (1.100 removed the lint).
+every edition, whatever the `rust-version`. Before edition 2024, `f()?;` with
+`f` generic over its return type then fails with a `!: Trait` error. Name the
+type (`f::<()>()?;`) instead of pinning an older compiler.
 
 ## 2. Ownership in signatures
 
@@ -80,7 +76,7 @@ to silence on any toolchain; remove it with the fix (1.100 removed the lint).
 - Return `&str` or `&[T]` rather than `&String` or `&Vec<T>`.
 - Do not `clone()` to silence the borrow checker. Shorten the borrow, borrow
   disjoint fields separately, use `std::mem::take` or `replace`, the entry API,
-  `get_disjoint_mut` (1.86), or indices. A clone is fine when the value is
+  `get_disjoint_mut`, or indices. A clone is fine when the value is
   cheap or truly needs a second owner.
 - Use `Rc` and `Arc` for real shared ownership, not as a borrow-checker escape.
 - Prefer `&mut self` over interior mutability (`Cell`, `RefCell`, `Mutex`)
@@ -95,7 +91,6 @@ to silence on any toolchain; remove it with the fix (1.100 removed the lint).
   as values or narrow domain ports (`Clock`, `impl Read`/`Write`), leaving
   runtimes, sockets, and OS APIs in outer adapters so core invariants are
   deterministically testable (`references/testing.md`).
-
 - Match exhaustively on enums you own and avoid `_ =>` arms, so a new variant
   fails to compile at every decision point. Reserve `_` for foreign
   `#[non_exhaustive]` types or genuinely uniform cases.

@@ -16,8 +16,7 @@ code · 6. Publication
   For a local path, vendored crate, or offline workspace (`--offline`), read the
   resolved versions from `[workspace.dependencies]`, `Cargo.lock`, and the
   vendored source directly instead of guessing older major versions from memory.
-- For a registry crate, inspect `cargo info <name>@<version>` (Cargo 1.82+):
-  a `+deprecated`
+- For a registry crate, inspect `cargo info <name>@<version>`: a `+deprecated`
   version suffix, the features, and `rust-version`. It does not print the
   README; follow its documentation and repository links for that. `cargo add`
   does not warn about deprecated or tombstone releases.
@@ -59,7 +58,7 @@ RustSec-flagged packages commonly recalled from older code:
 | `derivative` | `derive_more` or manual impls | Unmaintained (`RUSTSEC-2024-0388`) |
 | `async-std` | `tokio` or `smol` | Discontinued |
 | `tempdir` | `tempfile` | Deprecated; insecure temporary directory creation |
-| `failure`, `error-chain` | `thiserror` (`2` targets `core::error::Error` in `no_std`) or `anyhow` | Superseded by standard error traits |
+| `failure`, `error-chain` | `thiserror` or `anyhow` | Superseded by standard error traits |
 
 When the repository has not already chosen a crate, weigh these structural
 trade-offs before adding one:
@@ -86,7 +85,7 @@ trade-offs before adding one:
 - Never run a bare `cargo update` inside a change; update only what the change
   needs with `cargo update <crate> --precise <version>`.
 - Resolve within the declared MSRV: `resolver = "3"` (edition 2024 default) or
-  `resolver.incompatible-rust-versions = "fallback"` makes Cargo 1.84+ prefer
+  `resolver.incompatible-rust-versions = "fallback"` makes Cargo prefer
   dependency versions compatible with `rust-version`.
 - Keep version requirements honest. A lockfile can hide that `"1.0"` actually
   needs a later 1.x API; published libraries can check lower bounds with
@@ -102,18 +101,17 @@ trade-offs before adding one:
   configuration unchanged:
   `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow cargo update <crate> --precise <version>`.
 - A repository without a cooldown is a candidate for the setup in
-  `references/project-setup.md`; suggest it rather than adding it unasked.
-  Never present a cooldown as proof that a dependency is safe: older Cargo
-  ignores it, and it does not cover versions without a recorded publish time
-  or git, path, and vendored sources.
+  `references/project-setup.md`, which also lists its limits; suggest it rather
+  than adding it unasked. Never present a cooldown as proof that a dependency
+  is safe.
 - Remove dependencies that are no longer used. On Cargo 1.100 or newer the
   built-in `cargo::unused_dependencies` lint is the first signal, because it
   comes from the build itself rather than from a scan of the source. It
   covers `[dependencies]` and `[build-dependencies]` of the selected packages
   only, so keep `cargo machete`, `cargo shear`, or the
-  `unused_crate_dependencies` lint for `[dev-dependencies]` and for older
-  Cargo. Before removing a flagged dependency, check every feature and target
-  row: one used only behind a feature or a `cfg` becomes optional or
+  `unused_crate_dependencies` lint for `[dev-dependencies]` and for Cargo 1.99.
+  Before removing a flagged dependency, check every feature and target row: one
+  used only behind a feature or a `cfg` becomes optional or
   target-specific instead, and one listed only to enable a feature or pin the
   version of a transitive dependency is a documented false positive (for a
   pin, Cargo's documentation suggests moving it under
@@ -139,11 +137,11 @@ all` instead.
 
 - Keep `build.rs` minimal, deterministic, and hermetic. Write generated files
   only under `OUT_DIR`, never into tracked source directories.
-- Emit Cargo 1.77+ double-colon directives (`println!("cargo::rerun-if-changed=...")`,
-  `cargo::rerun-if-env-changed`, `cargo::rustc-cfg`, `cargo::metadata`); fall
-  back to single-colon `cargo:` lines only when the declared MSRV is below 1.77.
+- Emit double-colon directives (`println!("cargo::rerun-if-changed=...")`,
+  `cargo::rerun-if-env-changed`, `cargo::rustc-cfg`, `cargo::metadata`), not
+  single-colon `cargo:` lines.
 - Declare every custom `cfg` emitted by `build.rs` with
-  `println!("cargo::rustc-check-cfg=cfg(name, values(...))")` (Cargo 1.80+) so
+  `println!("cargo::rustc-check-cfg=cfg(name, values(...))")` so
   `unexpected_cfgs` checks both names and values.
 - Isolate generated bindings (`tonic::include_proto!`, `prost`, `bindgen`) in a
   dedicated module (such as `mod pb`) or `-sys` crate. Scope generated-code

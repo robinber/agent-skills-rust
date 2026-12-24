@@ -12,7 +12,7 @@ Contents: 1. Error design · 2. Never swallow failures · 3. Panic contract ·
   accepting errors from arbitrary implementations can erase the concrete
   type if callers only propagate or report it. Preserve the source chain.
   Use `thiserror` when it fits the repository (`thiserror` 2 targets
-  `core::error::Error` from Rust 1.81 and works in `no_std`).
+  `core::error::Error` and works in `no_std`).
 - Give an error type the traits its consumers need. `?` converts the error
   through a `From` impl of the function's error type. A custom type reaches
   `anyhow::Error` through a blanket impl that needs `std::error::Error` (and
@@ -48,7 +48,7 @@ Contents: 1. Error design · 2. Never swallow failures · 3. Panic contract ·
   changing the spelling is not an API change; std prefers `!` and may deprecate
   `Infallible`. Replacing a public hand-written empty enum with either is a
   semver-breaking type change. Callers destructure with
-  `let Ok(value) = result;` (1.82) or call `result.into_ok()` (1.101) instead
+  `let Ok(value) = result;` or call `result.into_ok()` (1.101) instead
   of `unwrap()`, so the code stops compiling if the operation ever becomes
   fallible.
 - Document `# Errors` on public fallible functions.

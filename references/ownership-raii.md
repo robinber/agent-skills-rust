@@ -3,19 +3,10 @@
 Use this reference for resource acquisition or release, guards, `Drop`, or
 explicit close, finish, commit, rollback, cancellation, and shutdown behavior.
 
-Contents: 1. Constraints · 2. Decide whether RAII fits · 3. Guard contract ·
-4. Explicit finalization with `Drop` · 5. Verification
+Contents: 1. Decide whether RAII fits · 2. Guard contract ·
+3. Explicit finalization with `Drop` · 4. Verification
 
-## 1. Constraints
-
-- [`Drop`](https://doc.rust-lang.org/core/ops/trait.Drop.html) is synchronous;
-  implement it only when automatic field destruction is insufficient.
-- Safe [`mem::forget`](https://doc.rust-lang.org/core/mem/fn.forget.html) may
-  skip destruction, so soundness must never depend on a destructor running.
-- [`AsyncDrop`](https://doc.rust-lang.org/std/future/trait.AsyncDrop.html) may be
-  unavailable or unstable; verify the declared toolchain before using it.
-
-## 2. Decide whether RAII fits
+## 1. Decide whether RAII fits
 
 Prefer an RAII guard when cleanup is required on every ordinary control-flow
 exit and is synchronous, bounded, and effectively infallible. Common examples
@@ -33,8 +24,9 @@ Use an explicit lifecycle method for those operations. A hybrid may use RAII as
 a best-effort fallback, such as explicit commit with rollback on drop. Never
 make successful commit or durable persistence depend only on destruction.
 
-## 3. Define the guard contract
+## 2. Define the guard contract
 
+- Implement `Drop` only when automatic field destruction is insufficient.
 - Return a guard only after acquisition succeeds and its invariant is fully
   established. Keep partially acquired resources in local owners that clean up
   automatically if construction fails.
@@ -81,11 +73,9 @@ fn append_ports(ports: &mut Vec<u16>, fields: &[&str]) -> Result<(), ParseIntErr
   even with `panic = "abort"`. An unwinding panic drops the guard as it
   unwinds past it. An aborting panic skips stack unwinding, and
   `mem::forget(guard)` skips this guard's destructor.
-- Bind the guard to a named variable. `let _ = DropGuard::new(..)` runs the
-  cleanup immediately. From Rust 1.101 the deny-by-default
-  `let_underscore_drop_guard` lint rejects it; Rust 1.100 accepts it without a
-  warning, because it satisfies `#[must_use]`. Call `drop(guard)` to clean up
-  early on purpose.
+- `let _ = DropGuard::new(..)` runs the cleanup immediately. From Rust 1.101
+  the deny-by-default `let_underscore_drop_guard` lint rejects it; Rust 1.100
+  accepts it without a warning, because it satisfies `#[must_use]`.
 - Cancel with `DropGuard::dismiss(guard)`, an associated function that returns
   the value and drops the closure without running it. Never cancel with
   `mem::forget`, which leaks the value and everything the closure captured.
@@ -101,7 +91,7 @@ fn append_ports(ports: &mut Vec<u16>, fields: &[&str]) -> Result<(), ParseIntErr
 Review `ManuallyDrop`, raw ownership transfer, and custom deallocation under
 `references/unsafe.md`; RAII does not make an unsafe ownership proof automatic.
 
-## 4. Combine explicit finalization with Drop
+## 3. Combine explicit finalization with Drop
 
 Provide an explicit fallible finalizer such as `finish`, `close`, or `shutdown`.
 Consume `self` when retry is meaningless; otherwise preserve or return ownership.
@@ -157,7 +147,7 @@ The synchronous `Drop` trait cannot await asynchronous cleanup. Treat unstable
 lifecycle method owned by a supervisor; `Drop` may signal or release locally but
 must not pretend asynchronous draining completed.
 
-## 5. Verify lifecycle behavior
+## 4. Verify lifecycle behavior
 
 Test the contract at the ownership boundary:
 
