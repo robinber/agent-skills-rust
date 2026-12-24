@@ -12,10 +12,10 @@ resource limits.
   impossible allocation. Use saturating or wrapping arithmetic only when that
   semantic is intentional and documented.
 - When overflow would be a programmer bug, use `strict_add`, `strict_mul`, and
-  related methods (1.91): they panic in every profile, while plain operators
+  related methods: they panic in every profile, while plain operators
   wrap silently in a release profile unless it sets `overflow-checks = true`.
   This is an invariant panic under `references/errors.md`.
-- Use `cast_signed()` and `cast_unsigned()` (1.87) for deliberate same-width
+- Use `cast_signed()` and `cast_unsigned()` for deliberate same-width
   sign changes instead of `as`.
 - Avoid lossy `as` conversions at trust boundaries: integer narrowing
   truncates silently, and float-to-integer casts saturate and map NaN to 0.
@@ -56,7 +56,7 @@ assumption.
   and return typed errors, never panics. See the panic contract in
   `references/errors.md`.
 - Truncate untrusted text at a character boundary
-  (`&s[..s.floor_char_boundary(n)]`, 1.91); `&s[..n]` panics inside a
+  (`&s[..s.floor_char_boundary(n)]`); `&s[..n]` panics inside a
   multi-byte character.
 - Escape control characters in untrusted text written to terminals or logs
   (`{:?}`, `str::escape_debug`); raw escape sequences can rewrite the terminal

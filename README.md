@@ -6,8 +6,8 @@ A change behind a Cargo feature can go untested even when `cargo test` passes. T
 
 ## What the skill covers
 
-- **Rust versions, dependencies, and build scripts.** Before using a new API, check the crate's minimum supported Rust version (MSRV) in `Cargo.toml`. Before adding a dependency, check std first, avoid retired or RustSec-flagged crates, and use `cargo::` / `check-cfg` directives in `build.rs`. [Dependencies](references/dependencies-release.md)
-- **Lint exceptions.** Scope a Clippy suppression to the item that needs it and explain why. On Rust 1.81 or later, `#[expect]` can flag the exception for removal when the warning disappears. [Lints](references/lints.md)
+- **Rust versions, dependencies, and build scripts.** The skill assumes Rust 1.99 or newer. Before using a newer API, check the crate's minimum supported Rust version (MSRV) in `Cargo.toml`. Before adding a dependency, check std first, avoid retired or RustSec-flagged crates, and use `cargo::` / `check-cfg` directives in `build.rs`. [Dependencies](references/dependencies-release.md)
+- **Lint exceptions.** Scope a Clippy suppression to the item that needs it and explain why. `#[expect]` flags the exception for removal when the warning disappears. [Lints](references/lints.md)
 - **Public APIs, Serde, and errors.** Give callers distinct error variants or an opaque error struct when they need to recover in different ways. Keep Cargo features additive and validate deserialized types at the boundary. [Errors](references/errors.md) · [API design](references/api-design.md)
 - **Ownership and cleanup.** A guard can release a lock in `Drop`. A file writer whose final flush can fail needs an explicit operation that returns the error to its caller. [Resource lifetimes and RAII](references/ownership-raii.md)
 - **Async work and cancellation.** Give spawned tasks an owner. If a future updates shared state before an `.await`, work out what the next caller will see if that future is cancelled there. [Concurrency](references/concurrency.md)

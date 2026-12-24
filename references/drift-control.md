@@ -98,7 +98,7 @@ If `AGENTS.md` lists domain-specific duplication hotspots, search those first.
 
 ## 5. Suppression gates
 
-New `#[allow]` / `#[expect]` attributes follow section 4 of
+New `#[allow]` / `#[expect]` attributes follow section 3 of
 `references/lints.md`. In addition, do not suppress a whole lint group unless
 the user approves it or a migration note already exists, and give every
 temporary suppression a cleanup path.

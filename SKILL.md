@@ -19,7 +19,9 @@ Read the applicable repository instructions, the affected manifest, and the
 code, tests, or CI job that defines the behavior in question. For contributions,
 check the project's contribution and AI policy. Distinguish the execution
 toolchain from the package's declared `rust-version` (MSRV), including values
-inherited from the workspace.
+inherited from the workspace. The references assume Rust and Cargo 1.99 and give
+a version only for features that need a later release. When the declared MSRV is
+older, check each API, lint, and manifest key against it before use.
 
 Explicit user decisions take precedence over repository conventions, then this
 skill's defaults. Apply path-specific rules in their scope. Where two binding

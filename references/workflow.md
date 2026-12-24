@@ -39,13 +39,9 @@ Use `--all-targets` for Clippy when tests, examples, or benches changed. Add
 `--locked` when a committed lockfile exists and the repository expects locked
 resolution. Test commands are in `references/testing.md`.
 
-On Cargo 1.97 or newer, `CARGO_BUILD_WARNINGS=deny` denies rustc, Clippy, and
-rustdoc warnings in one setting; older Cargo ignores it, so keep `-D warnings`
-on MSRV rows. From Cargo 1.100 it also fails on Cargo's own `cargo::*` lints
-left at `warn`, which `-D warnings` never reaches (scope and blind spots are in
-`references/lints.md` and `references/dependencies-release.md`). When a clean
-rebuild of local packages is needed without wiping cached dependencies, use
-`cargo clean --workspace` (Cargo 1.93+).
+`CARGO_BUILD_WARNINGS=deny` covers rustc, Clippy, rustdoc, and Cargo's own
+lints in one setting (`references/lints.md`, section 1). To rebuild local
+packages without wiping cached dependencies, use `cargo clean --workspace`.
 
 Make mass or mechanical rewrites with syntax-aware tools (`cargo fix`,
 `cargo clippy --fix -p <package>`, rust-analyzer renames), then audit the
@@ -101,7 +97,7 @@ Run, or explicitly report as uncovered, every row the change can affect:
 | Mutually exclusive features | One valid invocation per supported combination; never force `--all-features` |
 | Optional runtime or backend | Each changed backend row and the shared default row |
 | Proc macro | Host compilation plus a consumer or expansion test |
-| Build script | Host execution, `cargo::` directives (1.77+) and `cargo::rustc-check-cfg` (1.80+), emitted code, environment inputs, `rerun-if-*` behavior (`references/dependencies-release.md`) |
+| Build script | Host execution, `cargo::` directives and `cargo::rustc-check-cfg`, emitted code, environment inputs, `rerun-if-*` behavior (`references/dependencies-release.md`) |
 | Platform FFI | Supported target build plus boundary tests, or a documented unavailable target |
 | Shared workspace policy | Every inheriting member or the canonical workspace gate |
 

@@ -52,18 +52,15 @@ workspace = true
 A virtual manifest has no edition, so set `resolver` explicitly. A member can
 always add features to an inherited dependency. Removing default features the
 workspace entry enables, with `{ workspace = true, default-features = false }`,
-needs Cargo 1.99 and an edition 2024 member; when any toolchain that reads the
-manifest, including the MSRV row, is older, set `default-features = false` in
-`[workspace.dependencies]` and have members list what they need. A member
-using `[lints] workspace = true` cannot override individual lints in its own
-manifest; put a stricter crate-local rule at the crate root instead (for
-example `#![forbid(unsafe_code)]`).
+needs an edition 2024 member. A member using `[lints] workspace = true` cannot
+override individual lints in its own manifest; put a stricter crate-local rule
+at the crate root instead (for example `#![forbid(unsafe_code)]`).
 
 ## 2. Toolchain, MSRV, and profiles
 
 - Set `rust-version` deliberately and check it in CI: for an application, the
   stable release you develop against; for a published library, the oldest
-  toolchain you commit to test. Edition 2024 requires 1.85 or newer.
+  toolchain you commit to test.
 - Add `rust-toolchain.toml` only when the repository needs a fixed toolchain:
 
 ```toml
@@ -130,11 +127,10 @@ multiple_unsafe_ops_per_block = "deny"
 - `[workspace.lints.rustdoc]` fails local `cargo doc --no-deps` runs on broken
   or private intra-doc links and bare URLs even without
   `RUSTDOCFLAGS="-D warnings"`.
-- `rust_2018_idioms` is omitted on edition 2024: its compatibility lints are
-  already hard errors, and Rust 1.89's warn-by-default
-  `mismatched_lifetime_syntaxes` catches hidden output lifetimes tied to
-  borrowed inputs without forcing `'_` noise on unambiguous parameters.
-- `unexpected_cfgs` warns by default since Rust 1.80 (`docsrs` is built in).
+- Leave `rust_2018_idioms` out on edition 2024: its compatibility lints are
+  already hard errors, and the default `mismatched_lifetime_syntaxes` catches
+  hidden output lifetimes without forcing `'_` on unambiguous parameters.
+- `unexpected_cfgs` warns by default (`docsrs` is built in).
   When a workspace uses custom `cfg` names (such as `fuzzing` or `loom`),
   register them in `[workspace.lints.rust]` via
   `unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fuzzing)', 'cfg(loom)'] }`
@@ -149,8 +145,8 @@ multiple_unsafe_ops_per_block = "deny"
 - `pedantic` is optional. Enabling it means accepting targeted
   `#[expect(clippy::..., reason = "...")]` where a lint does not fit.
 - Drop `missing_docs` for crates that expose no public API.
-- Binary crates may add the allow-by-default `dead_code_pub_in_binary` lint
-  (Rust 1.97) to catch unused `pub` items. Enable it with
+- Binary crates may add the allow-by-default `dead_code_pub_in_binary` lint to
+  catch unused `pub` items. Enable it with
   `#![warn(dead_code_pub_in_binary)]` in `main.rs`: in the workspace table it
   also fires on library crates built as test harnesses.
 - Cargo's own lints (Cargo 1.100) need no table: they warn by default, and CI
@@ -202,7 +198,7 @@ global-min-publish-age = "7 days"
   pick up a release in the hours or days before a compromise is detected and
   yanked. Exempt a registry the team publishes to with
   `registries.<name>.min-publish-age = "0"`. The cooldown is a mitigation, not
-  a gate: older Cargo ignores the key, a version or registry without a
+  a gate: Cargo 1.99 ignores the key with a warning, a version or registry without a
   recorded publish time is not filtered, and git, path, and vendored sources
   are out of scope. It complements the committed lockfile, `--locked` in CI,
   and `cargo deny`; it replaces none of them. The rules for working under a
@@ -225,13 +221,10 @@ cargo deny check
 ```
 
 Add a Miri job for crates that contain `unsafe` and `cargo semver-checks` for
-published libraries. On Cargo 1.97 or newer, `CARGO_BUILD_WARNINGS=deny`
-denies rustc, Clippy, and rustdoc warnings in one setting; older Cargo ignores
-it, so keep `-D warnings` on MSRV rows. Set it for the whole job on stable
-rows: from Cargo 1.100 it is the only setting that fails on Cargo's own lints
-at their default `warn` level, which `-D warnings` never sees. When the suite
-runs under nextest, keep a separate `cargo test --doc` step because nextest
-does not run doctests.
+published libraries. Set `CARGO_BUILD_WARNINGS=deny` for the whole job: it is
+the only setting that fails on Cargo's own lints at their default `warn` level
+(`references/lints.md`, section 1). When the suite runs under nextest, keep a
+separate `cargo test --doc` step because nextest does not run doctests.
 
 ## 6. Library documentation
 
