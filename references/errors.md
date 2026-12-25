@@ -48,9 +48,8 @@ Contents: 1. Error design · 2. Never swallow failures · 3. Panic contract ·
   changing the spelling is not an API change; std prefers `!` and may deprecate
   `Infallible`. Replacing a public hand-written empty enum with either is a
   semver-breaking type change. Callers destructure with
-  `let Ok(value) = result;` or call `result.into_ok()` (1.101) instead
-  of `unwrap()`, so the code stops compiling if the operation ever becomes
-  fallible.
+  `let Ok(value) = result;` instead of `unwrap()`, so the code stops compiling
+  if the operation ever becomes fallible.
 - Document `# Errors` on public fallible functions.
 - Never include secrets in `Display` or `Debug` output.
 - Mark public error enums `#[non_exhaustive]` when new failure modes are

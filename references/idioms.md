@@ -27,7 +27,7 @@ not unrelated code.
 | `memoffset` | `std::mem::offset_of!` |
 | `home`, `dirs::home_dir` for the home directory only | `std::env::home_dir` |
 | `as_any()` / `as_super()` helper methods | trait upcasting (`&dyn Sub` to `&dyn Super`) |
-| `unwrap()` on `Result<T, Infallible>` | `let Ok(v) = result;`, or `result.into_ok()` (1.101) inside an expression |
+| `unwrap()` on `Result<T, Infallible>` | `let Ok(v) = result;` |
 | `std::convert::Infallible` or an empty enum as the "cannot happen" type in new code | the never type `!`, including `Result<T, !>` (1.100, where `Infallible` is its alias) |
 | `scopeguard::guard`, `defer!` (cleanup that always runs) | `std::mem::DropGuard` (1.100; `core::mem::DropGuard` in `no_std`) |
 | parsing or unwrapping inside an arm after a guard | `if let` guards (`Some(s) if let Ok(n) = s.parse() =>`) |
